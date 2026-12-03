@@ -92,6 +92,11 @@ Source: "{#Source}\data\app.so"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "*.lib,*.exp,*.pdb,*.ilk,\vyse_tv.exe,\flutter_windows.dll,\data\app.so"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 #ifndef Trial
+[InstallDelete]
+; the shortcuts an upgrade from VyseTV would otherwise leave beside the new ones
+Type: files; Name: "{autoprograms}\VyseTV.lnk"
+Type: files; Name: "{autodesktop}\VyseTV.lnk"
+
 [Icons]
 ; The same id the app gives Windows for its notifications, so they carry its name and icon.
 Name: "{autoprograms}\Rabbit Ears"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vyse.VyseTV"

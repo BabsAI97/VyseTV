@@ -117,6 +117,25 @@ void main() {
     expect(GuideLoader.programmes, greaterThanOrEqualTo(24));
   });
 
+  test('a row holds descriptions only near now', () async {
+    final run = loader((p, s, {required first, required limit}) async => [for (var h = 0; h < 6; h++) show('P$h', h, h + 1)]);
+    run.want(portal, channel('1'));
+    await until(() => run.guideOf(portal, channel('1')).value != null);
+    final held = run.guideOf(portal, channel('1')).value!;
+    expect(held, hasLength(6));
+    expect([for (final e in held) e.description.isNotEmpty], [true, true, true, false, false, false]);
+  });
+
+  test('leaving the page writes what is waiting', () async {
+    final run = loader((p, s, {required first, required limit}) async => [show('On now', -1, 1)]);
+    run.addWatcher();
+    run.want(portal, channel('1'));
+    await until(() => run.guideOf(portal, channel('1')).value != null);
+    expect(file().existsSync(), isFalse);
+    run.removeWatcher();
+    await until(() => file().existsSync());
+  });
+
   test('programmes that have aired since are not shown, and a broken file is no guide', () async {
     final yesterday = DateTime.now().subtract(const Duration(hours: 30));
     await cache().write({'a': [show('Old', 0, 1, at: yesterday)]}, now: yesterday);

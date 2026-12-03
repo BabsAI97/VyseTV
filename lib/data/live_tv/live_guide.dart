@@ -66,7 +66,7 @@ class _Slot {
 /// With a [GuideCache], answers are also kept on the device: after [restore], a row shows what
 /// it knew last time at once, and is asked again all the same.
 class GuideLoader {
-  GuideLoader({GuideFetch? fetch, GuideCache? cache, this.maxActive = 3, this.settle = const Duration(milliseconds: 220), this.saveAfter = const Duration(seconds: 5)})
+  GuideLoader({GuideFetch? fetch, GuideCache? cache, this.maxActive = 3, this.settle = const Duration(milliseconds: 220), this.saveAfter = const Duration(seconds: 30)})
       : _fetch = fetch ?? _portalFetch,
         _cache = cache;
 
@@ -78,6 +78,11 @@ class GuideLoader {
 
   /// Programmes asked for per channel: most of a day, so the kept copy is still of use tomorrow.
   static const programmes = 24;
+
+  /// Programmes of a row that keep their descriptions (a TV has little memory).
+  static const described = 3;
+
+  static EpgEntry _brief(EpgEntry e) => EpgEntry(title: e.title, description: '', start: e.start, stop: e.stop);
 
   /// The slim guide by [GuideCache.keyFor], oldest answer first.
   var _kept = <String, List<EpgEntry>>{};
@@ -135,6 +140,7 @@ class GuideLoader {
     // (anything answered while the file was being read is newer than the file)
     read.removeWhere((k, _) => _kept.containsKey(k));
     _kept = {...read, ..._kept};
+    _trim();
     for (final e in _slots.entries) {
       if (e.value.data.value == null) e.value.data.value = _keptFor(e.key);
     }
@@ -145,8 +151,18 @@ class GuideLoader {
     final key = GuideCache.keyFor(keyOf(slot.portal, slot.stream));
     _kept.remove(key);
     _kept[key] = GuideCache.slim(list, DateTime.now());
+    _trim();
     _save ??= Timer(saveAfter, () => unawaited(save()));
   }
+
+  void _trim() {
+    while (_kept.length > GuideCache.maxChannels) {
+      _kept.remove(_kept.keys.first); // the longest since it was answered
+    }
+  }
+
+  /// Writes now if an answer is still waiting to be written: the app or the page is going.
+  Future<void> flush() => _save == null ? Future.value() : save();
 
   /// Writes the device's copy now (it is otherwise written [saveAfter] after an answer).
   Future<void> save() {
@@ -169,6 +185,7 @@ class GuideLoader {
     if (_watchers > 0 && --_watchers == 0) {
       _tick?.cancel();
       _tick = null;
+      unawaited(flush());
     }
   }
 
@@ -255,8 +272,9 @@ class GuideLoader {
     slot.fetchedAt = DateTime.now();
     final sorted = [...list]..sort((a, b) => a.start.compareTo(b.start));
     // A refresh that came back empty keeps what it had.
-    if (sorted.isNotEmpty || slot.data.value == null) slot.data.value = sorted;
-    if (sorted.isNotEmpty) _keep(slot, sorted);
+    final held = [for (final (i, e) in sorted.indexed) i < described ? e : _brief(e)];
+    if (held.isNotEmpty || slot.data.value == null) slot.data.value = held;
+    if (held.isNotEmpty) _keep(slot, held);
   }
 }
 

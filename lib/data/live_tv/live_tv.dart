@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:http/http.dart' as http;
 
 import '../../models/iptv/iptv_models.dart';
@@ -14,12 +15,14 @@ import 'portal_names.dart';
 IptvController get iptv => IptvController.instance;
 
 bool _iptvStarted = false;
+AppLifecycleListener? _guideFlush;
 
 /// Starts the IPTV controller once per app run.
 void ensureIptvStarted() {
   if (_iptvStarted) return;
   _iptvStarted = true;
   unawaited(liveGuide.restore()); // last run's guide, for the rows to show at once
+  _guideFlush ??= AppLifecycleListener(onHide: () => unawaited(liveGuide.flush()));
   iptv.init();
 }
 

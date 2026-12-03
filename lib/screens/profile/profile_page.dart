@@ -2964,6 +2964,10 @@ class _AboutTab extends StatelessWidget {
             title: 'Rabbit Ears is a modified version of VyseTV by ayman700-UX',
             subtitle: 'Changed December 2026. Free software under the GNU General Public License, version 3, with no warranty.',
           ),
+          _Row(
+            title: 'Source code and licence',
+            subtitle: 'github.com/BabsAI97/VyseTV, branch rabbit-ears  ·  gnu.org/licenses/gpl-3.0',
+          ),
         ],
       ),
       _Section(

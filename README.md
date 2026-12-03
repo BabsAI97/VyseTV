@@ -7,7 +7,7 @@
 - new name, logo and colours (3 December 2026);
 - a Live TV guide that is kept on the device and shows at once on the next start.
 
-It is free software under the [GNU GPL version 3](LICENSE), with no warranty. The original copyright notices stay. Rabbit Ears is not made or supported by the VyseTV project. What changed, what keeps the old name and how to build it: [plans/RABBIT-EARS.md](plans/RABBIT-EARS.md).
+It is free software under the [GNU GPL version 3](LICENSE), with no warranty. The original copyright notices stay. This version's source is [github.com/BabsAI97/VyseTV](https://github.com/BabsAI97/VyseTV), branch `rabbit-ears`. Rabbit Ears is not made or supported by the VyseTV project. What changed, what keeps the old name and how to build it: [plans/RABBIT-EARS.md](plans/RABBIT-EARS.md).
 
 ---
 

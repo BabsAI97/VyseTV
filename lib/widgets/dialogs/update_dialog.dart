@@ -133,7 +133,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     : Platform.isAndroid
                     ? 'Android is asking whether to install the update. Tap Install there. If it asks to allow installs from Rabbit Ears first, allow it and come back.'
                     : Platform.isMacOS
-                    ? 'The disk image is open. Close Rabbit Ears, drag the new Rabbit Ears to Applications, then open it again.'
+                    ? 'The disk image is open. Close Rabbit Ears, drag the new VyseTV.app (Rabbit Ears keeps that file name) to Applications, then open it again.'
                     : 'The download opened in your browser. Install it from there.',
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
