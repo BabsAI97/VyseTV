@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/iptv_controller.dart';
 import 'live_favorites.dart';
+import 'live_guide.dart';
 import 'portal_names.dart';
 
 IptvController get iptv => IptvController.instance;
@@ -17,6 +19,7 @@ bool _iptvStarted = false;
 void ensureIptvStarted() {
   if (_iptvStarted) return;
   _iptvStarted = true;
+  unawaited(liveGuide.restore()); // last run's guide, for the rows to show at once
   iptv.init();
 }
 
