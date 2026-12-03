@@ -628,7 +628,8 @@ class IptvController extends ChangeNotifier {
     isM3uLoading = true;
     notifyListeners();
     try {
-      final channels = await M3uFetcher.fetchAndParse(url);
+      final body = await M3uFetcher.fetch(url);
+      final channels = await M3uFetcher.parse(body);
       final pl = M3uPlaylist(
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Playlist' : name.trim(),
@@ -636,6 +637,7 @@ class IptvController extends ChangeNotifier {
         addedAt: DateTime.now().millisecondsSinceEpoch,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         channels: channels,
+        epgUrl: M3uParser.epgUrl(body),
       );
       m3uPlaylists = [...m3uPlaylists, pl];
       _invalidateChannelCaches();
@@ -650,7 +652,7 @@ class IptvController extends ChangeNotifier {
     isM3uLoading = true;
     notifyListeners();
     try {
-      final channels = M3uParser.parse(content);
+      final channels = await M3uFetcher.parse(content);
       final pl = M3uPlaylist(
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Uploaded Playlist' : name.trim(),
@@ -658,6 +660,7 @@ class IptvController extends ChangeNotifier {
         addedAt: DateTime.now().millisecondsSinceEpoch,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         channels: channels,
+        epgUrl: M3uParser.epgUrl(content),
       );
       m3uPlaylists = [...m3uPlaylists, pl];
       _invalidateChannelCaches();
@@ -666,6 +669,15 @@ class IptvController extends ChangeNotifier {
       isM3uLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Keeps what a playlist added earlier turned out to name as its guide.
+  Future<void> setM3uEpgUrl(String id, String epgUrl) async {
+    if (!m3uPlaylists.any((p) => p.id == id)) return;
+    m3uPlaylists = [for (final p in m3uPlaylists) p.id == id ? p.copyWith(epgUrl: epgUrl) : p];
+    _invalidateChannelCaches();
+    await M3uStore.saveAll(m3uPlaylists);
+    notifyListeners();
   }
 
   Future<void> deleteM3uPlaylist(String id) async {

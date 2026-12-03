@@ -34,26 +34,44 @@ NOT RUN. This Mac has no Flutter 3.47.1 (`~/flutter` is 1.24), so `flutter analy
 | `tool/tvos/make_icons.py` | Disabled: it would bring the old mark back |
 | README below the notice | Upstream's own text, labelled as such |
 
-## Phase 2: Live TV guide (`c205034`)
+## Phase 2: Live TV guide
 
-**Vyse has no XMLTV guide.** It asks the Xtream portal per channel (`get_short_epg`) as rows
-appear: 220 ms wait, 3 at a time, kept in memory only. So there was no 44 s parse to cut.
+**Vyse had no XMLTV guide.** It asked an Xtream portal per channel (`get_short_epg`) as rows
+appeared, and M3U playlists had no guide at all. So there was no 44 s parse to cut here.
 
-Estimate from the code (not measured): first guide text takes 0.22 s + (rows / 3) x one request.
-For 8 rows at 1 s a request that is about 3 s, every launch.
+### XMLTV for playlists (the owner's choice, 3 December 2026)
 
-- `lib/data/live_tv/guide_cache.dart`: `live_guide.json` in the app's support folder. Next 24 h,
-  times and titles, up to 800 channels, channel names hashed (a portal key holds the password).
-- Rows show the kept guide as soon as the file is read, then are asked again and swapped.
-- Each request now asks for 24 programmes (was 2, then 4), so the copy is useful the next day.
-- The player's own now/next request is no longer shared with the row's.
-- Memory: a row keeps descriptions for its first 3 programmes only; the kept copy stops at 800
-  channels. The file is written 30 s after answers, and on leaving the page or the app.
-- A channel list over 200 KB is parsed with `compute`.
+- The guide address is the playlist's own `url-tvg` / `x-tvg-url` header. A playlist added
+  earlier is looked at once, then remembered. Needs no Xtream API.
+- `xmltv.dart`: reads the file in pieces, keeping only this playlist's channels (by `tvg-id`,
+  else by name) for the next 48 h. Gzipped or plain. Runs off the interface's thread.
+- `playlist_guide.dart`: shows the slim copy (next 24 h, no descriptions) at once, then
+  downloads the full guide and swaps it in. Again after 3 h; a failure keeps the copy.
+- The playlist page shows what is on under each channel; the player shows now and next.
+- Loading starts when Live TV opens.
 
-Not done: the channel list itself is still downloaded on every open, so rows (and their kept
-guide) appear only after it arrives. Caching it is the next speed step. M3U playlists have no
-guide at all, as before; adding XMLTV would be a new feature.
+### Xtream portals (`c205034`)
+
+- Rows keep the next 24 h on the device (`live_guide.json`, channel names hashed) and show it at
+  once next run, then ask the portal again. 24 programmes per request (was 2, then 4).
+- A channel list over 200 KB is parsed off the interface's thread.
+
+## Speed-ups
+
+| Change | Effect (from the code, not timed on the TV) |
+|---|---|
+| Intro 3.6 s + 0.65 s fade -> 1.6 s + 0.35 s | about 2.3 s sooner on every start |
+| Saved and fetched playlists over 200 KB read off the interface's thread | no freeze with thousands of channels |
+
+Looked at and left: startup already reads its settings in parallel and caps picture memory;
+channel logos are already decoded at their shown size.
+
+Not done, for later:
+- A portal's channel list is still downloaded on every open (the owner's portal answers 451, so
+  caching it would not help them now).
+- With no portal saved, opening Live TV searches the web for portals, even when a playlist is
+  saved. Skipping that is a behaviour change, so it needs a yes.
+- A saved playlist is never refreshed: a new daily playlist means removing and adding it.
 
 ## Review
 

@@ -11,13 +11,16 @@ import 'shell.dart';
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
 
+  /// Shown on every start, so it is short: the app waits for it.
+  static const length = Duration(milliseconds: 1600);
+
   @override
   State<IntroScreen> createState() => _IntroScreenState();
 }
 
 class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStateMixin {
   // (the boot animation plays in full everywhere: it is shown once, over nothing else)
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600), animationBehavior: AnimationBehavior.preserve);
+  late final _c = AnimationController(vsync: this, duration: IntroScreen.length, animationBehavior: AnimationBehavior.preserve);
   bool _leaving = false;
 
   Animation<double> _seg(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
@@ -39,7 +42,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
     if (_leaving || !mounted) return;
     _leaving = true;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 650),
+      transitionDuration: const Duration(milliseconds: 350),
       pageBuilder: (_, _, _) => const AppShell(),
       transitionsBuilder: (_, a, _, child) {
         final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
