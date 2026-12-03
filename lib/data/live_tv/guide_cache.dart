@@ -12,9 +12,14 @@ import '../../models/iptv/iptv_models.dart';
 /// times and titles of the next [ahead] hours, never descriptions. Channels are named by a hash
 /// ([keyFor]), because a portal's own key holds its user name and password.
 class GuideCache {
-  GuideCache({Future<Directory> Function()? folder}) : _folder = folder ?? getApplicationSupportDirectory;
+  GuideCache({Future<Directory> Function()? folder, this.fileName = 'live_guide.json', this.limit = maxChannels})
+      : _folder = folder ?? getApplicationSupportDirectory;
 
   final Future<Directory> Function() _folder;
+  final String fileName;
+
+  /// The channels this file holds at most.
+  final int limit;
 
   static const ahead = Duration(hours: 24);
 
@@ -36,7 +41,10 @@ class GuideCache {
     ];
   }
 
-  Future<File> _file() async => File('${(await _folder()).path}${Platform.pathSeparator}live_guide.json');
+  /// Where the file is.
+  Future<String> path() async => '${(await _folder()).path}${Platform.pathSeparator}$fileName';
+
+  Future<File> _file() async => File(await path());
 
   /// What was kept, still current at [now]. Never throws: no file, or a broken one, is no guide.
   Future<Map<String, List<EpgEntry>>> read({DateTime? now}) async {
@@ -51,32 +59,41 @@ class GuideCache {
     }
   }
 
-  /// Replaces the file with [guides] (oldest answer first). Written beside it, then renamed, so
-  /// closing the app halfway leaves the old one. Never throws.
+  /// Replaces the file with [guides] (oldest answer first). Never throws.
   Future<void> write(Map<String, List<EpgEntry>> guides, {DateTime? now}) async {
     try {
-      final t = now ?? DateTime.now();
-      final kept = <String, List<List<Object>>>{};
-      for (final g in guides.entries) {
-        final list = slim(g.value, t);
-        if (list.isEmpty) continue;
-        kept[g.key] = [
-          for (final e in list) [e.start.millisecondsSinceEpoch ~/ 1000, e.stop.millisecondsSinceEpoch ~/ 1000, e.title],
-        ];
-      }
-      for (final old in kept.keys.take(kept.length > maxChannels ? kept.length - maxChannels : 0).toList()) {
-        kept.remove(old);
-      }
-      final doc = {'v': 1, 'c': kept};
-      final text = kept.length > 100 ? await compute(_encode, doc) : _encode(doc);
-      final f = await _file();
-      final tmp = File('${f.path}.tmp');
-      await tmp.parent.create(recursive: true);
-      await tmp.writeAsString(text, flush: true);
-      await tmp.rename(f.path);
+      final doc = document(guides, now ?? DateTime.now(), limit);
+      final text = guides.length > 100 ? await compute(_encode, doc) : _encode(doc);
+      await replace(await path(), text);
     } catch (e) {
       debugPrint('GuideCache.write failed: $e');
     }
+  }
+
+  /// The file's contents for [guides]: the last [limit] channels that have anything left.
+  static Map<String, Object> document(Map<String, List<EpgEntry>> guides, DateTime now, int limit) {
+    final kept = <String, List<List<Object>>>{};
+    for (final g in guides.entries) {
+      final list = slim(g.value, now);
+      if (list.isEmpty) continue;
+      kept[g.key] = [
+        for (final e in list) [e.start.millisecondsSinceEpoch ~/ 1000, e.stop.millisecondsSinceEpoch ~/ 1000, e.title],
+      ];
+    }
+    for (final old in kept.keys.take(kept.length > limit ? kept.length - limit : 0).toList()) {
+      kept.remove(old);
+    }
+    return {'v': 1, 'c': kept};
+  }
+
+  static String encode(Map<String, List<EpgEntry>> guides, DateTime now, int limit) => _encode(document(guides, now, limit));
+
+  /// Writes beside [path], then renames, so closing the app halfway leaves the old file.
+  static Future<void> replace(String path, String text) async {
+    final tmp = File('$path.tmp');
+    await tmp.parent.create(recursive: true);
+    await tmp.writeAsString(text, flush: true);
+    await tmp.rename(path);
   }
 
   static String _encode(Map<String, Object> doc) => jsonEncode(doc);

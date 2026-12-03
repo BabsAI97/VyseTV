@@ -125,7 +125,7 @@ class ChannelTile extends StatelessWidget {
 /// Portal / playlist entry. Posters (movies, series) fill the card and reveal their title on
 /// hover like Discover; live channels sit on a flat tile like studio logos, name underneath.
 class StreamCard extends StatelessWidget {
-  const StreamCard({super.key, required this.name, required this.image, required this.onTap, this.poster = false, this.alive});
+  const StreamCard({super.key, required this.name, required this.image, required this.onTap, this.poster = false, this.alive, this.below});
   final String name;
   final String? image;
   final VoidCallback onTap;
@@ -133,6 +133,9 @@ class StreamCard extends StatelessWidget {
 
   /// Green dot once the alive check has looked at this channel; null hides it.
   final bool? alive;
+
+  /// A line under a live channel's name (what is on now).
+  final Widget? below;
 
   bool get _hasImage => image != null && image!.isNotEmpty;
 
@@ -208,6 +211,7 @@ class StreamCard extends StatelessWidget {
           child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ),
       ]),
+      ?below,
     ]);
   }
 

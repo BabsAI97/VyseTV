@@ -42,6 +42,10 @@ class M3uPlaylist {
   final int updatedAt;
   final List<M3uChannel> channels;
 
+  /// The XMLTV guide named by the playlist's header (url-tvg). Empty: it names none. Null: it
+  /// was added before this was read, and hasn't been looked at.
+  final String? epgUrl;
+
   const M3uPlaylist({
     required this.id,
     required this.name,
@@ -49,12 +53,14 @@ class M3uPlaylist {
     required this.addedAt,
     required this.updatedAt,
     required this.channels,
+    this.epgUrl,
   });
 
   M3uPlaylist copyWith({
     String? name,
     int? updatedAt,
     List<M3uChannel>? channels,
+    String? epgUrl,
   }) =>
       M3uPlaylist(
         id: id,
@@ -63,6 +69,7 @@ class M3uPlaylist {
         addedAt: addedAt,
         updatedAt: updatedAt ?? this.updatedAt,
         channels: channels ?? this.channels,
+        epgUrl: epgUrl ?? this.epgUrl,
       );
 
   Map<String, dynamic> toJson() => {
@@ -72,6 +79,7 @@ class M3uPlaylist {
         'addedAt': addedAt,
         'updatedAt': updatedAt,
         'channels': channels.map((c) => c.toJson()).toList(),
+        if (epgUrl != null) 'epgUrl': epgUrl,
       };
 
   factory M3uPlaylist.fromJson(Map<String, dynamic> j) => M3uPlaylist(
@@ -83,5 +91,6 @@ class M3uPlaylist {
         channels: (j['channels'] as List? ?? const [])
             .map((e) => M3uChannel.fromJson(e as Map<String, dynamic>))
             .toList(),
+        epgUrl: j['epgUrl'] as String?,
       );
 }
