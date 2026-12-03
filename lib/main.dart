@@ -207,7 +207,7 @@ Future<void> main() async {
   if (isDesktopNative) {
     await windowManager.ensureInitialized();
     final options = WindowOptions(
-      title: 'VyseTV',
+      title: 'Rabbit Ears',
       size: const Size(1440, 900),
       minimumSize: const Size(400, 640),
       center: true,
@@ -251,7 +251,7 @@ class VyseApp extends StatelessWidget {
           builder: (light, dark) => ListenableBuilder(
             listenable: Listenable.merge([AppSettings.themeId, AppSettings.themeMode, AppSettings.themeStyle]),
             builder: (context, _) => MaterialApp(
-              title: 'VyseTV',
+              title: 'Rabbit Ears',
               navigatorKey: rootNavigatorKey,
               debugShowCheckedModeBanner: false,
               theme: buildVyseTheme(brightness: Brightness.light, system: light),

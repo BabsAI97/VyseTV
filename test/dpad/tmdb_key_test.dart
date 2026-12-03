@@ -52,7 +52,7 @@ void main() {
   List<String> tmdbSince(int from) => [for (final s in Bed.http.seen.skip(from)) if (s.contains('//api.themoviedb.org/')) s];
   String? bearerOf(String request) => Bed.http.sent[request]?['authorization'];
 
-  test("no key of your own: every TMDB request goes with VyseTV's, in the address", () async {
+  test("no key of your own: every TMDB request goes with Rabbit Ears', in the address", () async {
     expect((TmdbKey.own.value, TmdbKey.current), (false, builtInTmdbKey));
     await Tmdb.get('/movie/1001');
     final asked = tmdbSince(0).single;
@@ -100,7 +100,7 @@ void main() {
     expect(TmdbKey.own.value, isFalse);
   });
 
-  test("TMDB stops taking your key (401): that request is asked again with VyseTV's, the next go with VyseTV's, and stale is set until a new key", () async {
+  test("TMDB stops taking your key (401): that request is asked again with Rabbit Ears', the next go with Rabbit Ears', and stale is set until a new key", () async {
     expect(await TmdbKey.save(_v3), isTrue);
     revoked.add(_v3);
     var from = Bed.http.seen.length;
@@ -154,7 +154,7 @@ void main() {
     Rect at(String text) => t.getRect(find.text(text).first);
     expect(at('TMDB key').top < at('Your addons').top, isTrue, reason: 'above Your addons');
     expect(at('Find plugins').top < at('TMDB key').top, isTrue);
-    expect(find.text("VyseTV's key is used"), findsOneWidget);
+    expect(find.text("Rabbit Ears' key is used"), findsOneWidget);
 
     await Bed.right(t);
     for (var i = 0; i < 20 && !Bed.focused().contains('Add your key'); i++) {
@@ -187,7 +187,7 @@ void main() {
     await t.runAsync(() => Tmdb.get('/movie/popular'));
     await Bed.settle(t, rounds: 2);
     expect(find.text('Key not accepted'), findsOneWidget);
-    expect(find.text("TMDB no longer accepts your key, so VyseTV's is used. Add a new one"), findsOneWidget);
+    expect(find.text("TMDB no longer accepts your key, so Rabbit Ears' is used. Add a new one"), findsOneWidget);
 
     // Remove: VyseTV's key again, and the row asks for one
     await t.ensureVisible(find.text('Remove'));

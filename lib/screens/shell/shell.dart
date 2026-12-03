@@ -541,7 +541,7 @@ class _AppShellState extends State<AppShell> {
         builder: (ctx) => AlertDialog(
           backgroundColor: VyseColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Leave VyseTV?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          title: const Text('Leave Rabbit Ears?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           actions: [
             TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
             FilledButton(

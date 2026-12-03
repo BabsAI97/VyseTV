@@ -174,7 +174,7 @@ $segs</segments>
     final s = await e.open({
       'nzbUrl': 'http://127.0.0.1:${http.port}/release.nzb',
       'servers': ['nntp://user:pass@127.0.0.1:${nntp.server.port}/4'],
-      'headers': {'User-Agent': 'VyseTV/test'},
+      'headers': {'User-Agent': 'RabbitEars/test'},
       'cacheScope': 'unscoped',
       'config': {
         'profile': 'balanced',
@@ -220,7 +220,7 @@ $segs</segments>
     Map<String, Object?> req(String path) => {
       'nzbUrl': 'http://127.0.0.1:${http.port}/$path',
       'servers': ['nntp://user:pass@127.0.0.1:${nntp.server.port}/4'],
-      'headers': {'User-Agent': 'VyseTV/test'},
+      'headers': {'User-Agent': 'RabbitEars/test'},
       'cacheScope': 'unscoped',
       'config': {
         'profile': 'balanced',

@@ -94,7 +94,7 @@ enum _Tab {
   usenet('Usenet', 'Your own Usenet providers and Newznab indexers, searched and played straight from this device. Saved on this device.', Icons.newspaper_outlined),
   playback('Playback', 'How videos play by default. Saved on this device.', Icons.play_circle_outline_rounded),
   subtitles('Subtitles', 'Default captions for the player. Saved on this device.', Icons.closed_caption_outlined),
-  about('About', 'VyseTV, its version and where to find us.', Icons.info_outline_rounded),
+  about('About', 'Rabbit Ears, its version and where to find us.', Icons.info_outline_rounded),
   danger('Danger Zone', "Resets that can't be undone.", Icons.warning_amber_rounded);
 
   const _Tab(this.label, this.blurb, this.icon);
@@ -577,7 +577,7 @@ class _StreamingModeNote extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             on
-                ? "Videos play from VyseTV's own sources, so your addons and plugins aren't used for sources. To use them, turn Streaming mode off."
+                ? "Videos play from Rabbit Ears' own sources, so your addons and plugins aren't used for sources. To use them, turn Streaming mode off."
                 : 'When you play something, you pick a source from your addons and plugins.',
             style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
           ),
@@ -946,7 +946,7 @@ class _DiscordSection extends StatelessWidget {
           subtitleWidget: ValueListenableBuilder<bool>(
             valueListenable: DiscordPresence.connected,
             builder: (context, linked, _) => Text(
-              !on ? 'Off: nothing from VyseTV on your status' : (linked ? 'Connected to Discord' : 'Waiting for the Discord app'),
+              !on ? 'Off: nothing from Rabbit Ears on your status' : (linked ? 'Connected to Discord' : 'Waiting for the Discord app'),
               style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
             ),
           ),
@@ -996,7 +996,7 @@ class _ConnectedServices extends StatelessWidget {
       final anime = states[TrackerId.anilist]?.connected ?? false;
       return _Section(
         title: 'Connected services',
-        subtitle: 'What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.',
+        subtitle: 'What you watch in Rabbit Ears keeps your lists there up to date. Signing in stays on this device.',
         children: [
           for (final id in TrackerId.values) ...[
             if (states[id] case final s?) ...[
@@ -1049,7 +1049,7 @@ class _ConnectedServices extends StatelessWidget {
                 _Row(title: 'Sync My List', subtitle: 'Adding here puts it on your Trakt watchlist', trailing: _Toggle(AppSettings.traktList)),
                 _Row(
                   title: 'History removals reach Trakt',
-                  subtitle: 'Removing a title from History here also removes the plays VyseTV sent to Trakt',
+                  subtitle: 'Removing a title from History here also removes the plays Rabbit Ears sent to Trakt',
                   trailing: _Toggle(AppSettings.traktHistory),
                 ),
               ],
@@ -1272,11 +1272,11 @@ class _AppearanceTab extends StatelessWidget {
             title: 'Style',
             subtitle: style == 'solid'
                 ? "Solid: the whole app in your theme's colours, no glow"
-                : 'VyseTV: deep navy, your theme in the accents and glowing behind the pages',
+                : 'Rabbit Ears: deep navy, your theme in the accents and glowing behind the pages',
             below: _Segmented<String>(
               setting: AppSettings.themeStyle,
               options: const ['glow', 'solid'],
-              label: (s) => s == 'solid' ? 'Solid' : 'VyseTV',
+              label: (s) => s == 'solid' ? 'Solid' : 'Rabbit Ears',
             ),
           ),
         ),
@@ -1439,7 +1439,7 @@ class _AutoPipRow extends StatelessWidget {
     builder: (context, on, _) => _Row(
       title: 'Picture-in-picture when you leave',
       subtitle: defaultTargetPlatform == TargetPlatform.macOS
-          ? "A playing video carries on in a small window when VyseTV's window is covered, minimised or hidden. "
+          ? "A playing video carries on in a small window when Rabbit Ears' window is covered, minimised or hidden. "
                 'Off: it stays where it is'
           : 'A playing video carries on in a small window when you go to the home screen. Off: it stays in the app',
       trailing: _Switch(value: on, onChanged: AppSettings.autoPip.set),
@@ -1456,7 +1456,7 @@ class _LeanRow extends StatelessWidget {
     valueListenable: Lean.changes,
     builder: (context, on, _) => _Row(
       title: 'Lighter interface',
-      subtitle: 'Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up',
+      subtitle: 'Fewer animations and effects, so Rabbit Ears stays quick on this TV. Switch it off for the full look if your TV keeps up',
       trailing: _Switch(value: on, onChanged: Lean.choose),
     ),
   );
@@ -1494,8 +1494,8 @@ class _RendererRow extends StatelessWidget {
       final auto = DevicePerformance.rendererAutomatic, now = DevicePerformance.renderer;
       return _Row(
         title: 'Renderer',
-        subtitle: 'What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing. '
-            'Automatic picks for this TV${auto == null ? '' : ' ($auto here)'}. A change applies the next time VyseTV starts'
+        subtitle: 'What draws Rabbit Ears. One can be quicker than the other on a given TV: compare them with the frame timing. '
+            'Automatic picks for this TV${auto == null ? '' : ' ($auto here)'}. A change applies the next time Rabbit Ears starts'
             '${now == null ? '' : '; $now draws it now'}',
         below: _Choice<String>(
           value: const ['skia', 'impeller'].contains(chosen) ? chosen : '',
@@ -1532,7 +1532,7 @@ class _Navigation extends StatelessWidget {
         title: 'Navigation',
         subtitle: 'The sections in the navbar, in order: top to bottom on the rail; on a phone, ${more ? 'the first three in the bar and the rest under More' : 'left to right in a bar that slides'}. '
             'Drag a row or use the arrows to move it; switch one off to hide it. '
-            'VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.',
+            'Rabbit Ears opens on the first one showing, and Back returns to it. Profile and settings are always there.',
         children: [
           // a phone's bar: every section sliding sideways, or the first few and More
           if (!PlatformDetector.isTV())
@@ -1785,7 +1785,7 @@ class _PlaybackTab extends StatelessWidget {
           const _RecentPlaybacksRow(),
           _Row(
             title: 'Streaming mode',
-            subtitle: "On: videos play right away from VyseTV's servers. Off: pick a source from your addons first",
+            subtitle: "On: videos play right away from Rabbit Ears' servers. Off: pick a source from your addons first",
             trailing: _Toggle(AppSettings.streamingMode),
           ),
           _Row(
@@ -1849,7 +1849,7 @@ class _NetworkSection extends StatelessWidget {
         children: [
           _Row(
             title: 'Encrypted DNS',
-            subtitle: "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. "
+            subtitle: "Look up the sites Rabbit Ears uses over HTTPS with the service you pick, instead of your network's DNS. "
                 "It gets past DNS blocks and keeps the lookups private. Off: your network's DNS",
             below: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2026,7 +2026,7 @@ class _TorrentSection extends StatelessWidget {
         children: [
           _Row(
             title: 'Memory',
-            subtitle: 'How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory',
+            subtitle: 'How much of the video is kept ready. More plays smoother; too much can close Rabbit Ears on a device with little memory',
             below: _Choice<int>(value: Torrents.memory, options: Torrents.memoryChoices, label: _size, onChanged: AppSettings.torrentMemory.set),
           ),
           _Row(
@@ -2599,7 +2599,7 @@ class _SubtitlesTab extends StatelessWidget {
         children: [
           _Row(
             title: 'Caption style',
-            subtitle: 'Back to how VyseTV draws subtitles out of the box',
+            subtitle: 'Back to how Rabbit Ears draws subtitles out of the box',
             trailing: _SmallButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: SubtitleStyle.resetCaption),
           ),
         ],
@@ -2918,7 +2918,7 @@ class _AboutTab extends StatelessWidget {
           final up = Updater.instance;
           final newer = up.newer;
           return _Section(
-            title: 'VyseTV',
+            title: 'Rabbit Ears',
             children: [
               _Row(
                 title: 'Version',
@@ -2949,7 +2949,7 @@ class _AboutTab extends StatelessWidget {
               ),
               _Row(
                 title: 'Check automatically',
-                subtitle: 'Looks for a new version when VyseTV starts, and tells you',
+                subtitle: 'Looks for a new version when Rabbit Ears starts, and tells you',
                 trailing: _Toggle(AppSettings.updateAuto),
               ),
               const _Row(title: 'Movies, Music, Manga, Audiobooks and Live TV', subtitle: 'Everything you watch, read and listen to in one place.'),
@@ -2957,12 +2957,21 @@ class _AboutTab extends StatelessWidget {
           );
         },
       ),
+      const _Section(
+        title: 'Licence',
+        children: [
+          _Row(
+            title: 'Rabbit Ears is a modified version of VyseTV by ayman700-UX',
+            subtitle: 'Changed December 2026. Free software under the GNU General Public License, version 3, with no warranty.',
+          ),
+        ],
+      ),
       _Section(
         title: 'Community',
         children: [
           _Row(
             title: 'Discord',
-            subtitle: 'News, help and a place to say what you want next.',
+            subtitle: "The original VyseTV project's server.",
             trailing: _SmallButton(label: 'Join', icon: Icons.open_in_new_rounded, onTap: () => openDiscord(context)),
           ),
         ],
@@ -3346,13 +3355,13 @@ class _TmdbKeySection extends StatelessWidget {
       final stale = TmdbKey.stale.value;
       return _Section(
         title: 'TMDB key',
-        subtitle: "Use your own key from themoviedb.org (Settings > API) instead of VyseTV's. It stays in this device's keychain and never goes to your VyseTV account.",
+        subtitle: "Use your own key from themoviedb.org (Settings > API) instead of Rabbit Ears'. It stays in this device's keychain and never goes to your Rabbit Ears account.",
         children: [
           _Row(
-            title: !own ? "VyseTV's key is used" : (stale ? 'Key not accepted' : 'Your key'),
+            title: !own ? "Rabbit Ears' key is used" : (stale ? 'Key not accepted' : 'Your key'),
             subtitle: !own
                 ? 'Add yours to use it instead'
-                : (stale ? "TMDB no longer accepts your key, so VyseTV's is used. Add a new one" : 'TMDB is asked with your key'),
+                : (stale ? "TMDB no longer accepts your key, so Rabbit Ears' is used. Add a new one" : 'TMDB is asked with your key'),
             trailing: own ? null : _SmallButton(label: 'Add your key', icon: Icons.key_rounded, primary: true, onTap: () => _ask(context)),
             below: !own
                 ? null
@@ -4272,7 +4281,7 @@ class _FebBoxSectionState extends State<_FebBoxSection> {
       final u = FebBox.user.value;
       return _Section(
         title: 'FebBox',
-        subtitle: "Films and shows from your own FebBox account. Its token stays in this device's keychain and never goes to your VyseTV account.",
+        subtitle: "Films and shows from your own FebBox account. Its token stays in this device's keychain and never goes to your Rabbit Ears account.",
         children: [
           _Row(
             title: !on ? 'FebBox UI token' : (_stale ? 'Token not accepted' : (u == null ? 'Token saved' : 'Signed in')),
@@ -4629,7 +4638,7 @@ class _DebridTabState extends State<_DebridTab> {
           if (p != null)
             _Section(
               title: '${p.label} key',
-              subtitle: "Kept in this device's keychain. It never goes to your VyseTV account.",
+              subtitle: "Kept in this device's keychain. It never goes to your Rabbit Ears account.",
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 18),

@@ -541,7 +541,7 @@ class _SourcesPageState extends State<SourcesPage> {
       if (twin == null || !twin.tmdbKnown) {
         showToast(
           context,
-          Text("${m.title} isn't on TMDB, so VyseTV's servers can't find it", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text("${m.title} isn't on TMDB, so Rabbit Ears' servers can't find it", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.info_outline_rounded,
         );
         return;
@@ -738,7 +738,7 @@ class _SourcesPageState extends State<SourcesPage> {
                         runSpacing: 10,
                         children: [
                           if (best != null) _Primary(label: 'Play best', onTap: () => _play(best)),
-                          if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+                          if (!widget.overlay) _Secondary(label: 'Rabbit Ears servers', onTap: _builtIn),
                         ],
                       ),
                     ],
@@ -880,7 +880,7 @@ class _SourcesPageState extends State<SourcesPage> {
             text: 'Install a Stremio addon in Settings › Addons and its sources show up here.',
             actions: [
               _Primary(label: 'Add addons', onTap: _openAddons),
-              if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+              if (!widget.overlay) _Secondary(label: 'Rabbit Ears servers', onTap: _builtIn),
             ],
           ),
         ),
@@ -911,7 +911,7 @@ class _SourcesPageState extends State<SourcesPage> {
                 : 'Your addons have nothing for this right now.',
             actions: [
               if (_filtered) _Secondary(label: 'Clear filters', onTap: _clear),
-              if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+              if (!widget.overlay) _Secondary(label: 'Rabbit Ears servers', onTap: _builtIn),
             ],
           ),
         ),
@@ -928,7 +928,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   child: Center(
                     child: TextButton(
                       onPressed: _builtIn,
-                      child: const Text('Play with VyseTV’s servers instead', style: TextStyle(color: VyseDark.textDim, fontSize: 13)),
+                      child: const Text('Play with Rabbit Ears’ servers instead', style: TextStyle(color: VyseDark.textDim, fontSize: 13)),
                     ),
                   ),
                 )
@@ -1315,7 +1315,7 @@ class _Opens extends StatelessWidget {
     final where = notice
         ? 'A message from the addon, not a source'
         : StremioLink.parse(link) != null
-        ? 'Opens in VyseTV'
+        ? 'Opens in Rabbit Ears'
         : (youTube && !LinuxTv.isTv && !AppleTv.isTv ? 'Opens on YouTube' : (tv ? 'Opens on your phone (QR code)' : 'Opens in your browser'));
     return Row(
       mainAxisSize: MainAxisSize.min,

@@ -22,7 +22,7 @@ import 'tracker_keys.dart';
 /// every six hours) once you've imported: never on a timer.
 class SimklTracker {
   static const _api = 'https://api.simkl.com';
-  static String get _ua => 'VyseTV/${TrackerKeys.appVersion} (${Platform.operatingSystem})';
+  static String get _ua => 'RabbitEars/${TrackerKeys.appVersion} (${Platform.operatingSystem})';
 
   /// What's left of the user's daily allowance, from the last response (null: not known yet).
   static int? remaining;
@@ -76,7 +76,7 @@ class SimklTracker {
       if (r.statusCode == 200 && j is Map && j['access_token'] is String) {
         // without media:write Simkl silently hands out a read-only token
         if (!'${j['scope'] ?? ''}'.split(' ').contains('media:write')) {
-          throw const TrackerAuthException("Simkl only allowed reading. Connect again and allow VyseTV to update your lists.");
+          throw const TrackerAuthException("Simkl only allowed reading. Connect again and allow Rabbit Ears to update your lists.");
         }
         final t = _token(j);
         final name = await _userName(t).catchError((Object _) => '');
@@ -536,7 +536,7 @@ class SimklTracker {
     if (code == 412) {
       // the app itself is being held back: stop for an hour
       simklGate.blockFor(const Duration(hours: 1));
-      throw const TrackerRetryException('Simkl is refusing VyseTV for now', after: Duration(hours: 1));
+      throw const TrackerRetryException('Simkl is refusing Rabbit Ears for now', after: Duration(hours: 1));
     }
     if (code >= 500) throw const TrackerRetryException('Simkl is having trouble');
     if (code == 404) throw const TrackerSkipException('Not on Simkl', unmatched: true);

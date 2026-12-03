@@ -222,7 +222,7 @@ class PartyAlerts {
       await _notes.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_notification'),
-          windows: WindowsInitializationSettings(appName: 'VyseTV', appUserModelId: 'Vyse.VyseTV', guid: '6f1d3c2a-8b4e-4f7a-9c5d-2e8b1a7f3d64'),
+          windows: WindowsInitializationSettings(appName: 'Rabbit Ears', appUserModelId: 'Vyse.VyseTV', guid: '6f1d3c2a-8b4e-4f7a-9c5d-2e8b1a7f3d64'),
           iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
           macOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
           // Linux: without this the plugin refuses to start and there are no notifications at all

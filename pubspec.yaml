@@ -1,5 +1,5 @@
 name: vyse_tv
-description: "VyseTV - movie and show discovery"
+description: "Rabbit Ears - movie and show discovery (a modified version of VyseTV)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -115,15 +115,16 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 flutter_launcher_icons:
-  image_path: "branding/vysetv_icon.png"
+  # (the committed icons come from tool/branding/make_icons.swift)
+  image_path: "branding/rabbit_ears_icon.png"
   android: true
   ios: true
   remove_alpha_ios: true
-  background_color_ios: "#07070f"
+  background_color_ios: "#0b1a33"
   web:
     generate: true
-    background_color: "#07080f"
-    theme_color: "#07080f"
+    background_color: "#0b1a33"
+    theme_color: "#0b1a33"
   windows:
     generate: true
     icon_size: 256
@@ -142,7 +143,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/brand/
+    - assets/brand/rabbit_ears.png
     - assets/logos/
     - assets/avatars/
     - assets/sounds/

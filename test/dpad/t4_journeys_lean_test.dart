@@ -142,13 +142,13 @@ void main() {
   // lib/core/baked_gradient.dart: on a TV a gradient is drawn from a picture of itself made once
   // (a strip for a scrim, a small picture for a glow), not by a gradient shader every frame
   testWidgets('on a TV a gradient is drawn from a picture of itself, and looks the same', (t) async {
-    const bg = Color(0xFF07080F);
+    const bg = Color(0xFF0B1A33);
     final gradients = <Gradient>[
-      const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xE007080F), Color(0x8C07080F), Color(0x0007080F)], stops: [0, .56, 1]),
-      const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF07080F), Color(0xC707080F), Color(0x0007080F)], stops: [0, .37, 1]),
+      const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xE007080F), Color(0x8C07080F), Color(0x000B1A33)], stops: [0, .56, 1]),
+      const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF0B1A33), Color(0xC70B1A33), Color(0x000B1A33)], stops: [0, .37, 1]),
       const LinearGradient(begin: Alignment.bottomLeft, end: Alignment.topRight, colors: [Color(0xF0000000), Color(0x55000000), Color(0x00000000)], stops: [0, .45, .8]),
       RadialGradient(center: const Alignment(0, .75), radius: .9, colors: [bg.withValues(alpha: .55), bg.withValues(alpha: 0)]),
-      const RadialGradient(colors: [Color(0x1FFF8A1A), Color(0x0F7A5CFF), Color(0x0007080F)], stops: [0, .45, 1]),
+      const RadialGradient(colors: [Color(0x1FFF8A1A), Color(0x0F7A5CFF), Color(0x000B1A33)], stops: [0, .45, 1]),
     ];
     final key = GlobalKey();
     Future<Uint8List> shot(Gradient g, bool baked) async {

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/baked_gradient.dart';
 import '../core/platform/tizen_tv.dart';
@@ -563,8 +562,13 @@ class VyseMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      SvgPicture.asset('assets/brand/vyse_mark.svg', width: size, height: size);
+  Widget build(BuildContext context) => Image.asset(
+        'assets/brand/rabbit_ears.png',
+        width: size,
+        height: size,
+        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+        filterQuality: FilterQuality.medium,
+      );
 }
 
 class VyseWordmark extends StatelessWidget {
@@ -574,8 +578,8 @@ class VyseWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
-          TextSpan(text: 'Vyse'),
-          TextSpan(text: 'TV', style: TextStyle(color: VyseColors.accent)),
+          TextSpan(text: 'Rabbit '),
+          TextSpan(text: 'Ears', style: TextStyle(color: VyseColors.accent)),
         ]),
         maxLines: 1,
         softWrap: false,

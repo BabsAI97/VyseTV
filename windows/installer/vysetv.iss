@@ -44,21 +44,21 @@ Compression=lzma2/fast
 #else
 ; Never change this: it is how Windows knows a newer installer is the same app.
 AppId={{7C1E5B0A-3D4F-4E86-9B2A-51F0C8D2A6E3}
-AppName=VyseTV
-AppVerName=VyseTV {#AppVersion}
+AppName=Rabbit Ears
+AppVerName=Rabbit Ears {#AppVersion}
 DefaultDirName={autopf}\VyseTV
-DefaultGroupName=VyseTV
+DefaultGroupName=Rabbit Ears
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\vyse_tv.exe
-UninstallDisplayName=VyseTV
+UninstallDisplayName=Rabbit Ears
 OutputBaseFilename=VyseTV-Setup
 Compression=lzma2/max
 #endif
 AppVersion={#AppVersion}
-AppPublisher=VyseTV
+AppPublisher=Rabbit Ears
 AppSupportURL=https://discord.gg/4y9bnav8hx
 VersionInfoVersion={#AppVersion}
-VersionInfoDescription=VyseTV Setup
+VersionInfoDescription=Rabbit Ears Setup
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
@@ -94,8 +94,8 @@ Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "*.lib,*.exp,*.pdb,*.ilk,\vys
 #ifndef Trial
 [Icons]
 ; The same id the app gives Windows for its notifications, so they carry its name and icon.
-Name: "{autoprograms}\VyseTV"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vyse.VyseTV"
-Name: "{autodesktop}\VyseTV"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vyse.VyseTV"; Tasks: desktopicon
+Name: "{autoprograms}\Rabbit Ears"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vyse.VyseTV"
+Name: "{autodesktop}\Rabbit Ears"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vyse.VyseTV"; Tasks: desktopicon
 #endif
 
 [Run]
@@ -103,7 +103,7 @@ Name: "{autodesktop}\VyseTV"; Filename: "{app}\vyse_tv.exe"; AppUserModelID: "Vy
 Filename: "{cmd}"; Parameters: "/c echo relaunched> ""{app}\relaunched.txt"""; Flags: runhidden; Check: RelaunchAsked
 #else
 ; Installed by hand: the usual "Launch VyseTV" box on the last page.
-Filename: "{app}\vyse_tv.exe"; Description: "{cm:LaunchProgram,VyseTV}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\vyse_tv.exe"; Description: "{cm:LaunchProgram,Rabbit Ears}"; Flags: nowait postinstall skipifsilent
 ; Run by VyseTV to update itself: start it again when the files are in place.
 Filename: "{app}\vyse_tv.exe"; Flags: nowait; Check: RelaunchAsked
 #endif
@@ -164,7 +164,7 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#Running}', '', SW_HIDE, ewWaitUntilTerminated, Code);
   if WaitForAppFiles(16) then
     Exit;
-  Result := 'VyseTV''s files are in use by another program, so nothing was changed. Close it and run the update again.';
+  Result := 'Rabbit Ears'' files are in use by another program, so nothing was changed. Close it and run the update again.';
   if RelaunchAsked then
 #ifdef Trial
     SaveStringToFile(ExpandConstant('{app}\old-copy-started-again.txt'), 'yes', False);

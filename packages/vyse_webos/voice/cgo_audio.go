@@ -90,7 +90,7 @@ static void *vyse_pulse_open(unsigned int rate, unsigned int channels, int *err)
 		if (!p_new || !p_write || !p_free) { *err = -2001; return NULL; }
 	}
 	vyse_pa_sample_spec ss = { VYSE_PA_SAMPLE_S16LE, rate, (uint8_t)channels };
-	return p_new(NULL, "VyseTV", VYSE_PA_STREAM_PLAYBACK, NULL, "Party voice", &ss, NULL, NULL, err);
+	return p_new(NULL, "Rabbit Ears", VYSE_PA_STREAM_PLAYBACK, NULL, "Party voice", &ss, NULL, NULL, err);
 }
 
 static int vyse_pulse_write(void *s, const int16_t *data, size_t bytes) {

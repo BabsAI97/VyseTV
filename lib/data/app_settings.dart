@@ -23,9 +23,9 @@ class AppTheme {
 }
 
 const appThemes = [
-  // VyseTV's own: amber on deep navy, a violet haze. In the Solid style: your system's colours
+  // Rabbit Ears' own: its blue on its navy, a violet haze. In the Solid style: your system's colours
   // (Material You), or monochrome like the logo, and on a TV the logo's white on dark.
-  AppTheme('vyse', 'Vyse', 'Amber light, violet haze', Color(0xFFFFA53A), glow: false, solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
+  AppTheme('vyse', 'Rabbit Ears', 'Blue light, violet haze', Color(0xFF2F7CF6), glow: false, solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
   AppTheme('crimson', 'Crimson', 'Low red glow, like a cinema', Color(0xFFE5383B)),
   AppTheme('abyss', 'Abyss', 'Deep navy, blue haze', Color(0xFF3B82F6)),
   AppTheme('amber', 'Amber', 'Warm gold undertones', Color(0xFFF59E0B)),

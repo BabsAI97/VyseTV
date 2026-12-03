@@ -111,7 +111,7 @@ var __vega = (function () {
   };
   var ctx = {
     axios: __axiosLib, cheerio: __cheerioLib, Crypto: {}, commonHeaders: commonHeaders, getBaseUrl: getBaseUrl, kvStore: kvStore,
-    openWebView: async function () { throw new Error('this provider needs a browser challenge, which VyseTV cannot run'); },
+    openWebView: async function () { throw new Error('this provider needs a browser challenge, which Rabbit Ears cannot run'); },
     getCookies: async function () { return {}; }
   };
   function awaiter(thisArg, _arguments, P, generator) {

@@ -12,10 +12,12 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleDisplayName</key>
+	<string>Rabbit Ears</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Rabbit Ears</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>VyseTV uses the microphone for voice chat in Party rooms.</string>
+	<string>Rabbit Ears uses the microphone for voice chat in Party rooms.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -44,6 +46,6 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VyseTV connects to your Plex, Jellyfin and Emby servers on your local network.</string>
+	<string>Rabbit Ears connects to your Plex, Jellyfin and Emby servers on your local network.</string>
 </dict>
 </plist>

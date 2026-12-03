@@ -20,7 +20,7 @@ class UsenetPlay {
   /// NZB downloads and indexer searches unless Settings > Usenet names another.
   static String get defaultUserAgent {
     final v = Updater.instance.current.trim();
-    return 'VyseTV/${v.isEmpty ? 'dev' : v}';
+    return 'RabbitEars/${v.isEmpty ? 'dev' : v}';
   }
 
   /// What NZB downloads say they are.

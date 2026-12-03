@@ -155,7 +155,7 @@ class _UsenetNotice extends StatelessWidget {
 
   static const _points = [
     "Your indexers and providers see this device's IP address, as they would with any other app you use at home.",
-    'API keys and logins stay on this device, in its keychain. They never go to your VyseTV account.',
+    'API keys and logins stay on this device, in its keychain. They never go to your Rabbit Ears account.',
     'Every search uses API hits on each indexer that is on. Give indexers with low limits a lower priority, and turn on Search lower priorities only as fallback.',
     'Each indexer and provider still applies its own rules and limits.',
   ];
@@ -173,7 +173,7 @@ class _UsenetNotice extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "VyseTV connects to your indexers and Usenet providers straight from this device, with your own accounts. Nothing goes through a VyseTV server or anyone else's.",
+              "Rabbit Ears connects to your indexers and Usenet providers straight from this device, with your own accounts. Nothing goes through a Rabbit Ears server or anyone else's.",
               style: TextStyle(fontSize: 14, color: VyseColors.text, height: 1.4),
             ),
             const SizedBox(height: 6),
@@ -296,7 +296,7 @@ class _UsenetTabState extends State<_UsenetTab> {
             const _UBanner(
               bad: true,
               icon: Icons.error_outline_rounded,
-              text: "Your Usenet sources couldn't be read from this device's keychain, so they can't be shown or changed. Restart VyseTV and try again.",
+              text: "Your Usenet sources couldn't be read from this device's keychain, so they can't be shown or changed. Restart Rabbit Ears and try again.",
             )
           else ...[
             _master(context, s),
@@ -323,7 +323,7 @@ class _UsenetTabState extends State<_UsenetTab> {
         _URow(
           title: 'Search built-in indexers',
           subtitle:
-              "Usenet results show with your addons' sources (with Streaming mode off). Logins and API keys stay in this device's keychain and never go to your VyseTV account.",
+              "Usenet results show with your addons' sources (with Streaming mode off). Logins and API keys stay in this device's keychain and never go to your Rabbit Ears account.",
           trailing: _Switch(value: on, onChanged: (v) => unawaited(_setUsenetOn(context, v))),
         ),
         if (on && !s.usable) const _UWarn('Add and turn on at least one provider and one indexer to search.'),
@@ -739,13 +739,13 @@ class _UsenetTabState extends State<_UsenetTab> {
             context,
             AppSettings.usenetSearchUserAgent,
             'Search User-Agent',
-            'How VyseTV names itself to indexers: searches, capability checks and Test indexer. Change it only if an indexer asks for another.',
+            'How Rabbit Ears names itself to indexers: searches, capability checks and Test indexer. Change it only if an indexer asks for another.',
           ),
           _uaRow(
             context,
             AppSettings.usenetDownloadUserAgent,
             'NZB download User-Agent',
-            "How VyseTV names itself when it downloads an NZB. An addon's own User-Agent comes first. Change it only if an indexer asks for another.",
+            "How Rabbit Ears names itself when it downloads an NZB. An addon's own User-Agent comes first. Change it only if an indexer asks for another.",
           ),
           _URow(
             title: 'Automatic Usenet fallback',
@@ -2201,7 +2201,7 @@ class _URankingEditorState extends State<_URankingEditor> {
     await Clipboard.setData(ClipboardData(text: UsenetProfileJson.export(_current)));
     if (!mounted) return;
     setState(() {
-      _note = 'Copied. Paste it into VyseTV on another device, or keep it somewhere safe.';
+      _note = 'Copied. Paste it into Rabbit Ears on another device, or keep it somewhere safe.';
       _noteBad = false;
     });
   }
@@ -2459,7 +2459,7 @@ class _URankingEditorState extends State<_URankingEditor> {
           title: 'Copy and paste',
           subtitle: tv
               ? 'To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.'
-              : 'Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.',
+              : 'Share this profile, or bring in one copied from Rabbit Ears elsewhere. A profile holds no passwords or API keys.',
           child: tv
               ? null
               : Wrap(

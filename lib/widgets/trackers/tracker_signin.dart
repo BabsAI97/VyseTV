@@ -27,7 +27,7 @@ Future<void> connectTracker(BuildContext context, TrackerId id) async {
   if (!browser && !paste) {
     showToast(
       context,
-      Text('Connect ${id.label} from VyseTV on a computer for now', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      Text('Connect ${id.label} from Rabbit Ears on a computer for now', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       icon: Icons.computer_rounded,
     );
     return;
@@ -131,7 +131,7 @@ class _SignInState extends State<_SignIn> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!_pasting) ...[
-              Text('Finish signing in in your browser. VyseTV picks it up by itself.', style: dim),
+              Text('Finish signing in in your browser. Rabbit Ears picks it up by itself.', style: dim),
               if (_error == null) ...[
                 const SizedBox(height: 16),
                 SizedBox(height: 3, child: LinearProgressIndicator(color: VyseColors.accent, backgroundColor: VyseColors.ink.withValues(alpha: .10))),
@@ -141,7 +141,7 @@ class _SignInState extends State<_SignIn> {
                 TextButton(onPressed: _switchToPaste, child: const Text('Paste a token instead')),
               ],
             ] else ...[
-              Text('Open AniList, approve VyseTV, then copy the token it shows and paste it here.', style: dim),
+              Text('Open AniList, approve Rabbit Ears, then copy the token it shows and paste it here.', style: dim),
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
@@ -258,7 +258,7 @@ class _DeviceCodeDialogState extends State<_DeviceCodeDialog> {
             else if (c == null)
               SizedBox(height: 3, child: LinearProgressIndicator(color: VyseColors.accent, backgroundColor: VyseColors.ink.withValues(alpha: .10)))
             else ...[
-              Text('Go to ${c.site} and enter this code. VyseTV connects as soon as you approve it.', style: dim),
+              Text('Go to ${c.site} and enter this code. Rabbit Ears connects as soon as you approve it.', style: dim),
               const SizedBox(height: 16),
               Center(
                 child: SelectableText(

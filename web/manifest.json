@@ -1,11 +1,11 @@
 {
-    "name": "VyseTV",
-    "short_name": "VyseTV",
+    "name": "Rabbit Ears",
+    "short_name": "Rabbit Ears",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#07080f",
-    "theme_color": "#07080f",
-    "description": "VyseTV - movie and show discovery",
+    "background_color": "#0b1a33",
+    "theme_color": "#0b1a33",
+    "description": "Rabbit Ears - movie and show discovery",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

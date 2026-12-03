@@ -1897,7 +1897,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     showToast(
       context,
-      Text(err ?? 'Playing in ${p.name} · VyseTV is paused', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      Text(err ?? 'Playing in ${p.name} · Rabbit Ears is paused', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       icon: err == null ? Icons.open_in_new_rounded : Icons.error_outline_rounded,
     );
   }
@@ -1983,7 +1983,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!widget.media.tmdbKnown) {
       setState(() {
         _loadingSources = false;
-        _error = "${widget.media.title} isn't on TMDB, so VyseTV's sources can't find it. Turn off Streaming mode to play it from your addons.";
+        _error = "${widget.media.title} isn't on TMDB, so Rabbit Ears' sources can't find it. Turn off Streaming mode to play it from your addons.";
       });
       return;
     }
@@ -5968,14 +5968,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               title: 'Copy link',
               // (a portal's address has its sign-in in it: said here, before it is pasted somewhere)
               detail: _linkIsLocal
-                  ? 'Plays on this device only, while VyseTV stays open'
+                  ? 'Plays on this device only, while Rabbit Ears stays open'
                   : (widget.server is IptvPlayback ? "The stream address · it holds your portal's sign-in" : 'The stream address, to paste into another app'),
               onTap: _copyLink,
             ),
           // not in a watch party: another app would be handed the room's link
           if (!widget.party)
             for (final p in _externals)
-              MenuRow(title: 'Open in ${p.name}', detail: 'From where you are · VyseTV pauses', chevron: true, onTap: () => _openExternal(p)),
+              MenuRow(title: 'Open in ${p.name}', detail: 'From where you are · Rabbit Ears pauses', chevron: true, onTap: () => _openExternal(p)),
         ]),
         ('THIS VIDEO', [
           MenuRow(

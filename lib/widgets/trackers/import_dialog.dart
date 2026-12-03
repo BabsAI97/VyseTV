@@ -103,7 +103,7 @@ class _ImportDialogState extends State<_ImportDialog> {
               const SizedBox(height: 16),
               SizedBox(height: 3, child: LinearProgressIndicator(color: VyseColors.accent, backgroundColor: VyseColors.ink.withValues(alpha: .10))),
             ] else if (nothing)
-              Text('Everything on $label is already in VyseTV.', style: dim)
+              Text('Everything on $label is already in Rabbit Ears.', style: dim)
             else if (p != null) ...[
               Text('Found ${p.found} titles on $label. Nothing there changes.', style: dim),
               const SizedBox(height: 8),

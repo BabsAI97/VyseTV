@@ -69,7 +69,7 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await t.tap(find.text('Copy report'));
     await Bed.settle(t, rounds: 1);
-    expect(copied, contains('VyseTV playback report'));
+    expect(copied, contains('Rabbit Ears playback report'));
     expect(copied, contains('Server: files.test'));
     expect(copied, isNot(contains('SECRET123')));
 

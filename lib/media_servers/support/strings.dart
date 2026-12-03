@@ -839,7 +839,7 @@ class _TAuth {
   String get quickConnectWaiting => 'Waiting for approval…';
   String get quickConnectCancel => 'Cancel';
   String get quickConnectExpired => 'Quick Connect expired. Try again.';
-  String get localDataRecoveryRequired => 'VyseTV could not safely recover local sign-in and pending playback data. Please sign in again.';
+  String get localDataRecoveryRequired => 'Rabbit Ears could not safely recover local sign-in and pending playback data. Please sign in again.';
   String get pinCheckRejected => 'The Plex PIN check was rejected';
 }
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VyseTV's helm, one colour, for the status bar -->
+<!-- Rabbit Ears' two ears, one colour, for the status bar -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,5 +8,5 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M256,40 L322,78 L370,150 L386,240 L372,322 L334,392 L290,440 L256,472 L222,440 L178,392 L140,322 L126,240 L142,150 L190,78 Z M130,226 L256,262 L382,226 L378,262 L256,308 L134,262 Z" />
+        android:pathData="M164,480 C122,400 112,240 138,130 C154,52 230,52 248,130 C272,240 262,400 222,480 Z M272,480 C262,380 276,250 336,194 C386,148 462,184 470,266 C476,326 440,366 404,350 C382,338 398,290 372,288 C340,306 328,400 336,480 Z" />
 </vector>

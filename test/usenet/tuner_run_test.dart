@@ -41,7 +41,7 @@ void main() {
   });
   tearDown(() => nzb.close());
 
-  NntpTuner tuner() => NntpTuner(timing: fast, testNzbUrl: nzb.url, userAgent: 'VyseTV/test');
+  NntpTuner tuner() => NntpTuner(timing: fast, testNzbUrl: nzb.url, userAgent: 'RabbitEars/test');
 
   test('a provider that accepts 13: limit 13, never more than 13 open, all signed out', () async {
     final server = FakeProvider(limit: 13);
@@ -65,7 +65,7 @@ void main() {
     expect(ok.differsFrom(provider(server)), isTrue);
     expect(phases.first, isNull);
     expect(phases, containsAllInOrder([TunePhase.limit, TunePhase.port, TunePhase.connections]));
-    expect(nzb.userAgent, 'VyseTV/test');
+    expect(nzb.userAgent, 'RabbitEars/test');
     await eventually(() => server.open == 0);
     expect(server.open, 0);
     expect(server.abandoned, 0, reason: 'every connection said QUIT before it closed');

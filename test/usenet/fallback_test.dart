@@ -170,7 +170,7 @@ void main() {
     final r = UsenetPlay.request(nzb('a', fileIdx: 3), season: 2, episode: 5);
     expect(r['nzbUrl'], 'https://indexer.test/get/a.nzb');
     expect(r['servers'], ['nntps://u:p@news.test:563/8?priority=1']);
-    expect((r['headers'] as Map)['User-Agent'], startsWith('VyseTV/'));
+    expect((r['headers'] as Map)['User-Agent'], startsWith('RabbitEars/'));
     expect(r['fileIdx'], 3);
     expect(r['season'], 2);
     expect(r['episode'], 5);

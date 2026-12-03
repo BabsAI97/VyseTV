@@ -49,7 +49,7 @@ void main() {
   });
 
   // (2026-11-28: the lookup translated from Metrolist's goes first, the one before it after it)
-  testWidgets("VyseTV's own lookup is asked first, and the song plays from what it found", (t) async {
+  testWidgets("Rabbit Ears' own lookup is asked first, and the song plays from what it found", (t) async {
     MusicPlayer.debugOwnLookup = (s, {required fresh}) async {
       asked[s.id] = (asked[s.id] ?? 0) + 1;
       return _address(s.id);

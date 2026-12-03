@@ -546,7 +546,7 @@ void main() {
       node.requestFocus();
       await t.pumpAndSettle();
       final w = t.widget<FocusChrome>(find.byType(FocusChrome));
-      expect(w.color, const Color(0xFFFFA53A), reason: "Vyse's own amber, the default theme");
+      expect(w.color, const Color(0xFF2F7CF6), reason: "Rabbit Ears' own blue, the default theme");
       expect(w.radius, BorderRadius.circular(12));
       expect(w.width, 2);
     });

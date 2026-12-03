@@ -28,7 +28,7 @@ class TraktLimitException extends TrackerSkipException {
 class TraktTracker {
   static const _api = 'https://api.trakt.tv';
   static const _auth = 'https://auth.trakt.tv';
-  static String get _ua => 'VyseTV/${TrackerKeys.appVersion}';
+  static String get _ua => 'RabbitEars/${TrackerKeys.appVersion}';
 
   static Map<String, String> _headers([String? token]) => {
     'Content-Type': 'application/json',
@@ -44,7 +44,7 @@ class TraktTracker {
   static Future<DeviceCode> deviceCode() async {
     final r = await _post('$_auth/oauth/device/code', {'client_id': TrackerKeys.traktClientId});
     final j = _json(r);
-    if (r.statusCode == 403) throw const TrackerAuthException("Trakt isn't accepting VyseTV's app right now");
+    if (r.statusCode == 403) throw const TrackerAuthException("Trakt isn't accepting Rabbit Ears' app right now");
     if (r.statusCode != 200 || j is! Map || j['device_code'] is! String) throw TrackerRetryException("Trakt didn't give a code (HTTP ${r.statusCode})");
     return DeviceCode(
       deviceCode: j['device_code'] as String,
@@ -514,7 +514,7 @@ class TraktTracker {
       case 403:
         // an unknown or unapproved app: nothing will work for a while
         traktGate.blockFor(const Duration(hours: 1));
-        throw const TrackerRetryException("Trakt isn't accepting VyseTV right now", after: Duration(hours: 1));
+        throw const TrackerRetryException("Trakt isn't accepting Rabbit Ears right now", after: Duration(hours: 1));
       case 404:
         throw const TrackerSkipException('Not on Trakt', unmatched: true);
       case 420:

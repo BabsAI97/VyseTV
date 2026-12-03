@@ -116,7 +116,7 @@ void main() {
   testWidgets('no server to reach: it says so, and Try again makes a code once there is', (t) async {
     relay.up = false;
     await openPhoneEdit(t);
-    expect(find.textContaining("Couldn't reach the VyseTV server"), findsOneWidget);
+    expect(find.textContaining("Couldn't reach the Rabbit Ears server"), findsOneWidget);
     expect(find.byType(QrImageView), findsNothing);
     expect(Bed.focused(), contains('Try again'), reason: 'the remote lands on Try again');
     relay.up = true;

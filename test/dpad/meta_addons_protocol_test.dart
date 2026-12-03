@@ -37,7 +37,7 @@ void main() {
     expect((cats.first.search, cats.first.skip), (true, true));
     expect(cats.firstWhere((c) => c.id == 'year').genreRequired, isTrue, reason: 'it lists one year at a time');
     expect(cats.firstWhere((c) => c.id == 'year').browsable, isTrue);
-    expect(cats.firstWhere((c) => c.id == 'last-videos').otherRequired, isTrue, reason: 'it needs ids VyseTV has none of');
+    expect(cats.firstWhere((c) => c.id == 'last-videos').otherRequired, isTrue, reason: 'it needs ids Rabbit Ears has none of');
     expect(kite.catalogs.firstWhere((c) => c.id == 'kite-search').searchOnly, isTrue);
 
     // the older way of writing it

@@ -168,7 +168,7 @@ abstract final class EncryptedDns {
     } on TlsException {
       return "That server's certificate isn't valid for its address";
     } on _NotDoh catch (e) {
-      if (e.why == 'HTTP/2 only') return "That server takes DNS over HTTPS only over HTTP/2, which VyseTV can't use, and has no DNS over TLS. Pick another server";
+      if (e.why == 'HTTP/2 only') return "That server takes DNS over HTTPS only over HTTP/2, which Rabbit Ears can't use, and has no DNS over TLS. Pick another server";
       return "That address answered, but not as a DNS-over-HTTPS server. Check its path (often /dns-query)";
     } catch (_) {
       return "Couldn't reach that server. Check the address, or try again in a moment";
@@ -211,10 +211,10 @@ abstract final class EncryptedDns {
   /// [media3]: Media3 plays the videos here; [tvPlayer]: an LG or a Samsung TV, whose own player
   /// fetches them.
   static String coverage({required bool media3, required bool tvPlayer}) {
-    const own = "VyseTV's own requests (catalogues, addons, JS plugins, sources, subtitles, your account, Party, media servers)";
-    const later = ' Changes apply from the next video, and fully after VyseTV restarts.';
+    const own = "Rabbit Ears' own requests (catalogues, addons, JS plugins, sources, subtitles, your account, Party, media servers)";
+    const later = ' Changes apply from the next video, and fully after Rabbit Ears restarts.';
     if (tvPlayer) {
-      return 'Covers $own and the streams VyseTV relays to the TV. '
+      return 'Covers $own and the streams Rabbit Ears relays to the TV. '
           "Not covered: videos the TV's own player fetches (they use the TV's DNS), torrents, Usenet downloads and voice chat audio.$later";
     }
     final device = Platform.isAndroid
@@ -229,7 +229,7 @@ abstract final class EncryptedDns {
           'Not covered: video files mpv plays straight from their host, torrents, Usenet downloads and voice chat audio. '
           'For the whole device, $device.$later';
     }
-    return 'Covers $own and the streams VyseTV relays to its player. '
+    return 'Covers $own and the streams Rabbit Ears relays to its player. '
         'Not covered: video files the player opens straight from their host, torrents, Usenet downloads and voice chat audio. '
         'For the whole device, $device.$later';
   }

@@ -129,20 +129,20 @@ def altstore_source(version, date, notes, f, page, path):
     --feed-date to reach Apple TVs that have the earlier one."""
     build, min_os = ipa_info(path)
     return {
-        'name': 'VyseTV for Apple TV',
+        'name': 'Rabbit Ears for Apple TV',
         'identifier': 'cc.vysetv.source',
         'website': page or 'https://vysetv.cc',
         'apps': [{
-            'name': 'VyseTV tvOS',
+            'name': 'Rabbit Ears tvOS',
             'bundleIdentifier': TVOS_BUNDLE,
-            'developerName': 'VyseTV',
-            'localizedDescription': 'VyseTV for Apple TV.',
+            'developerName': 'Rabbit Ears',
+            'localizedDescription': 'Rabbit Ears for Apple TV.',
             'iconURL': icon_url(),
             'versions': [{
                 'version': version,
                 'buildVersion': build or version,
                 'date': date,
-                'localizedDescription': notes or f'VyseTV {version}',
+                'localizedDescription': notes or f'Rabbit Ears {version}',
                 'downloadURL': f['urls'][0],
                 'size': f['size'],
                 'minOSVersion': min_os or '17.0',
@@ -157,8 +157,8 @@ def webosbrew_repo(version, notes, f, page, older):
         'id': WEBOS_ID,
         'version': version,
         'type': 'native',
-        'title': 'VyseTV',
-        'appDescription': notes or f'VyseTV {version}',
+        'title': 'Rabbit Ears',
+        'appDescription': notes or f'Rabbit Ears {version}',
         'iconUri': icon_url(),
         'sourceUrl': page or 'https://vysetv.cc',
         'rootRequired': False,
@@ -168,9 +168,9 @@ def webosbrew_repo(version, notes, f, page, older):
     }
     return {'packages': [{
         'id': WEBOS_ID,
-        'title': 'VyseTV',
+        'title': 'Rabbit Ears',
         'iconUri': icon_url(),
-        'shortDescription': 'VyseTV for webOS 4 to 25' if older else 'VyseTV for webOS 26',
+        'shortDescription': 'Rabbit Ears for webOS 4 to 25' if older else 'Rabbit Ears for webOS 26',
         'manifest': manifest,
     }]}
 

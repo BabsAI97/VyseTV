@@ -235,7 +235,7 @@ static int request(http_src *s, int64_t pos) {
   if (s->fd < 0) return -1;
   sbuf req;
   sb_init(&req);
-  sb_printf(&req, "GET %s HTTP/1.1\r\nHost: %s:%s\r\nUser-Agent: VyseTV\r\nAccept: */*\r\nConnection: close\r\n", s->path, s->host, s->port);
+  sb_printf(&req, "GET %s HTTP/1.1\r\nHost: %s:%s\r\nUser-Agent: RabbitEars\r\nAccept: */*\r\nConnection: close\r\n", s->path, s->host, s->port);
   if (s->ranges) sb_printf(&req, "Range: bytes=%lld-\r\n", (long long)pos);
   sb_puts(&req, s->headers);
   sb_puts(&req, "\r\n");

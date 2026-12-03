@@ -88,7 +88,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         final List<Widget> actions;
         switch (stage) {
           case UpdateStage.downloading || UpdateStage.verifying:
-            title = stage == UpdateStage.verifying ? 'Checking the download' : 'Downloading VyseTV ${u?.version ?? ''}';
+            title = stage == UpdateStage.verifying ? 'Checking the download' : 'Downloading Rabbit Ears ${u?.version ?? ''}';
             final total = up.file?.size ?? 0;
             body = [
               ClipRRect(
@@ -113,13 +113,13 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             ];
             actions = [if (stage == UpdateStage.downloading) TextButton(key: const ValueKey('cancel'), onPressed: up.cancel, child: const Text('Cancel'))];
           case UpdateStage.installing:
-            title = Platform.isWindows || Platform.isLinux ? 'Restarting VyseTV' : 'Installing';
+            title = Platform.isWindows || Platform.isLinux ? 'Restarting Rabbit Ears' : 'Installing';
             body = [
               Row(
                 children: [
                   SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent)),
                   SizedBox(width: 14),
-                  Expanded(child: Text('Putting the new version in place. VyseTV closes and opens again by itself.', style: TextStyle(color: VyseColors.textDim, height: 1.45))),
+                  Expanded(child: Text('Putting the new version in place. Rabbit Ears closes and opens again by itself.', style: TextStyle(color: VyseColors.textDim, height: 1.45))),
                 ],
               ),
             ];
@@ -129,11 +129,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             body = [
               Text(
                 Platform.isAndroid && tv
-                    ? 'Android is asking whether to install the update: choose Install. If it first asks to allow installs from VyseTV, turn that on, then press Back.'
+                    ? 'Android is asking whether to install the update: choose Install. If it first asks to allow installs from Rabbit Ears, turn that on, then press Back.'
                     : Platform.isAndroid
-                    ? 'Android is asking whether to install the update. Tap Install there. If it asks to allow installs from VyseTV first, allow it and come back.'
+                    ? 'Android is asking whether to install the update. Tap Install there. If it asks to allow installs from Rabbit Ears first, allow it and come back.'
                     : Platform.isMacOS
-                    ? 'The disk image is open. Close VyseTV, drag the new VyseTV to Applications, then open it again.'
+                    ? 'The disk image is open. Close Rabbit Ears, drag the new Rabbit Ears to Applications, then open it again.'
                     : 'The download opened in your browser. Install it from there.',
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
@@ -147,7 +147,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               if (up.newer != null) _primary('Try again', up.update),
             ];
           case UpdateStage.available when u != null:
-            title = 'VyseTV ${u.version} is ready';
+            title = 'Rabbit Ears ${u.version} is ready';
             body = [
               Text(
                 ['You have ${up.current}', if (u.date.isNotEmpty) 'released ${u.date}', if ((up.file?.size ?? 0) > 0) bytesLabel(up.file!.size)].join('  ·  '),
@@ -210,7 +210,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             title = up.stage == UpdateStage.checking ? 'Checking for updates' : "You're up to date";
             body = [
               Text(
-                up.stage == UpdateStage.checking ? 'One moment.' : 'VyseTV ${up.current} is the newest version.',
+                up.stage == UpdateStage.checking ? 'One moment.' : 'Rabbit Ears ${up.current} is the newest version.',
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
             ];

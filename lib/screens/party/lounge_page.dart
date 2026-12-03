@@ -615,7 +615,7 @@ class _LoungePageState extends State<LoungePage> {
                         child: Text.rich(
                           TextSpan(
                             children: [
-                              TextSpan(text: e.actor.isEmpty ? 'VyseTV' : e.actor, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              TextSpan(text: e.actor.isEmpty ? 'Rabbit Ears' : e.actor, style: const TextStyle(fontWeight: FontWeight.w800)),
                               TextSpan(text: ' ${words[e.action] ?? e.action} '),
                               if (e.target.isNotEmpty) TextSpan(text: e.target, style: const TextStyle(fontWeight: FontWeight.w800)),
                               if (e.detail.isNotEmpty) TextSpan(text: '  ${e.detail}', style: TextStyle(color: VyseColors.textFaint)),

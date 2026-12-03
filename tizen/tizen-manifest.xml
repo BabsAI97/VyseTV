@@ -3,7 +3,7 @@
 <manifest package="com.vyse.vysetv" version="1.0.0" api-version="6.0" xmlns="http://tizen.org/ns/packages">
     <profile name="tv"/>
     <ui-application appid="com.vyse.vysetv" exec="Runner.dll" type="dotnet" multiple="false" taskmanage="true" nodisplay="false">
-        <label>VyseTV</label>
+        <label>Rabbit Ears</label>
         <icon>ic_launcher.png</icon>
         <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
     </ui-application>

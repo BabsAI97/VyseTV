@@ -191,7 +191,7 @@ class TuneTiming {
 }
 
 class NntpTuner {
-  NntpTuner({this.timing = const TuneTiming(), this.testNzbUrl = defaultTestNzb, this.userAgent = 'VyseTV/dev', Random? random}) : _random = random ?? Random();
+  NntpTuner({this.timing = const TuneTiming(), this.testNzbUrl = defaultTestNzb, this.userAgent = 'RabbitEars/dev', Random? random}) : _random = random ?? Random();
 
   final TuneTiming timing;
 

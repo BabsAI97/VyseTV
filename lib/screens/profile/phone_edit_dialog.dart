@@ -166,9 +166,9 @@ class _Status extends StatelessWidget {
       PhoneLink.opening => (VyseColors.textFaint, 'Making a code…'),
       PhoneLink.waiting => (VyseColors.star, 'Waiting for your phone'),
       PhoneLink.connected => (const Color(0xFF4ADE80), 'Your phone is connected. Changes show up here as you make them.'),
-      PhoneLink.lost => (VyseColors.star, "Can't reach the VyseTV server. Trying again…"),
+      PhoneLink.lost => (VyseColors.star, "Can't reach the Rabbit Ears server. Trying again…"),
       PhoneLink.ended => (VyseColors.textFaint, 'This code has ended. Make a new one to carry on.'),
-      PhoneLink.unavailable => (const Color(0xFFF87171), "Couldn't reach the VyseTV server. Check this TV's internet connection."),
+      PhoneLink.unavailable => (const Color(0xFFF87171), "Couldn't reach the Rabbit Ears server. Check this TV's internet connection."),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

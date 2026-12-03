@@ -17,8 +17,8 @@ import 'tv_theme.dart';
 /// control beside it always agree. Read as the app builds: a change of scheme rebuilds every page
 /// once ([rebuildForTheme]).
 class VyseColors {
-  // (until the app is built: the default theme's, VyseTV's own amber on navy)
-  static ColorScheme _s = glowScheme(const Color(0xFFFFA53A), Brightness.dark);
+  // (until the app is built: the default theme's, Rabbit Ears' own blue on navy)
+  static ColorScheme _s = glowScheme(const Color(0xFF2F7CF6), Brightness.dark);
 
   /// Takes [scheme]'s colours. True when they changed (the caller then rebuilds the app).
   static bool use(ColorScheme scheme) {
@@ -58,19 +58,19 @@ class VyseColors {
   /// fixed amber, whatever was picked), or Material You's.
   static Color get accent => _s.primary;
 
-  /// The accent's deeper end, for gradients (VyseTV's own amber keeps its orange).
-  static Color get accentHot => accent.toARGB32() == 0xFFFFA53A ? const Color(0xFFFF6A00) : deeper(accent);
+  /// The accent's deeper end, for gradients.
+  static Color get accentHot => deeper(accent);
 
   /// Text and icons on an accent fill.
   static Color get onAccent => _s.onPrimary;
 
-  /// A page's soft haze at the top. VyseTV's own style: amber into violet, as it always was
+  /// A page's soft haze at the top. VyseTV's own style: the brand's blue into violet
   /// (fainter in a light app). Solid: in the accent, none for the default theme, and none in the
   /// TV look.
   static RadialGradient? haze(double alpha) {
     if (!AppSettings.solidStyle) {
       final a = light ? alpha * .6 : alpha;
-      return RadialGradient(colors: [const Color(0xFFFF8A1A).withValues(alpha: a), violet.withValues(alpha: a * .5), violet.withValues(alpha: 0)], stops: const [0, .45, 1]);
+      return RadialGradient(colors: [const Color(0xFF2F7CF6).withValues(alpha: a), violet.withValues(alpha: a * .5), violet.withValues(alpha: 0)], stops: const [0, .45, 1]);
     }
     if (!AppSettings.theme.glow || light || tvLook) return null;
     return RadialGradient(colors: [accent.withValues(alpha: alpha), accent.withValues(alpha: alpha * .4), accent.withValues(alpha: 0)], stops: const [0, .45, 1]);
@@ -157,34 +157,34 @@ ColorScheme glowScheme(Color accent, Brightness brightness) {
 }
 
 /// VyseTV's navy: the colours the app was drawn in before the themes could colour all of it
-/// (with its amber, the Vyse theme).
+/// (with its blue, the Rabbit Ears theme).
 const navyScheme = ColorScheme(
   brightness: Brightness.dark,
-  primary: Color(0xFFFFA53A),
-  onPrimary: Color(0xFF000000),
-  primaryContainer: Color(0xFF5A3A12),
-  onPrimaryContainer: Color(0xFFFFDDB5),
+  primary: Color(0xFF2F7CF6),
+  onPrimary: Color(0xFFFFFFFF),
+  primaryContainer: Color(0xFF123C80),
+  onPrimaryContainer: Color(0xFFD6E4FF),
   secondary: Color(0xFF7A5CFF),
   onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFF2A2350),
-  onSecondaryContainer: Color(0xFFE4DDFF),
+  secondaryContainer: Color(0xFF1B3566),
+  onSecondaryContainer: Color(0xFFDCE7FF),
   tertiary: Color(0xFFFFC23A),
   onTertiary: Color(0xFF000000),
   error: Color(0xFFFF6B5B),
   onError: Color(0xFF000000),
-  surface: Color(0xFF07080F),
+  surface: Color(0xFF0B1A33),
   onSurface: Color(0xFFF4F5FB),
-  onSurfaceVariant: Color(0xFFA3A8C3),
-  surfaceContainerLowest: Color(0xFF05060B),
-  surfaceContainerLow: Color(0xFF0B0D19),
-  surfaceContainer: Color(0xFF0E1020),
-  surfaceContainerHigh: Color(0xFF171A2E),
-  surfaceContainerHighest: Color(0xFF20243B),
-  outline: Color(0xFF61668A),
-  outlineVariant: Color(0xFF2A2E48),
+  onSurfaceVariant: Color(0xFFA9B4D0),
+  surfaceContainerLowest: Color(0xFF081429),
+  surfaceContainerLow: Color(0xFF0E1F3B),
+  surfaceContainer: Color(0xFF112443),
+  surfaceContainerHigh: Color(0xFF192E52),
+  surfaceContainerHighest: Color(0xFF223963),
+  outline: Color(0xFF6B7AA0),
+  outlineVariant: Color(0xFF2D4268),
   inverseSurface: Color(0xFFF4F5FB),
-  onInverseSurface: Color(0xFF07080F),
-  inversePrimary: Color(0xFF8A4F00),
+  onInverseSurface: Color(0xFF0B1A33),
+  inversePrimary: Color(0xFF0F4FB5),
   scrim: Color(0xFF000000),
   shadow: Color(0xFF000000),
 );

@@ -184,7 +184,7 @@ void main() {
   });
 
   group('as an addon', () {
-    testWidgets('Settings > Addons: a repo.json link installs it as one addon (Plugins), its scripts in files, none in your settings, none among VyseTV sources', (t) async {
+    testWidgets('Settings > Addons: a repo.json link installs it as one addon (Plugins), its scripts in files, none in your settings, none among Rabbit Ears sources', (t) async {
       final ours = [for (final s in activeFilmSources()) s.id];
       await openSettings(t, 'Addons');
       await Bed.settle(t, rounds: 2);
@@ -201,7 +201,7 @@ void main() {
       final kept = Directory('${dir.path}${Platform.pathSeparator}${PluginRepos.repoKey(_repo)}');
       expect([for (final f in kept.listSync()) f.uri.pathSegments.last]..sort(), ['alpha.js', 'beta.js', 'index.json']);
       expect(AppSettings.addons.value, isNot(contains('ALPHA')), reason: 'your addons (synced) hold the link, not the scripts');
-      expect([for (final s in activeFilmSources()) s.id], ours, reason: "VyseTV's own sources are untouched");
+      expect([for (final s in activeFilmSources()) s.id], ours, reason: "Rabbit Ears' own sources are untouched");
     }, variant: desktop);
 
     testWidgets("a scraper list's link installs the same way: its scrapers kept as plugins, each wrapped to run as one", (t) async {

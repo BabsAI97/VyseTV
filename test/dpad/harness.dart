@@ -179,7 +179,7 @@ abstract final class Bed {
     // The updater starts timers the first time the shell asks for it. Started here, outside any
     // test, they belong to no test (a test may not end with a timer still running), and with
     // the automatic check off for that moment nothing goes looking for a new version.
-    PackageInfo.setMockInitialValues(appName: 'VyseTV', packageName: 'com.vyse.vyse_tv', version: '1.0.0', buildNumber: '3', buildSignature: '');
+    PackageInfo.setMockInitialValues(appName: 'Rabbit Ears', packageName: 'com.vyse.vyse_tv', version: '1.0.0', buildNumber: '3', buildSignature: '');
     final auto = AppSettings.updateAuto.value;
     AppSettings.updateAuto.value = false;
     await Updater.instance.initialize();

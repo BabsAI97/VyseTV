@@ -70,7 +70,7 @@ class LyricsService {
 
       final uri = Uri.https('lrclib.net', '/api/get', query);
       final res = await http.get(uri, headers: {
-        'User-Agent': 'VyseTV/1.0.0',
+        'User-Agent': 'RabbitEars/1.0.0',
       }).timeout(const Duration(seconds: 6));
 
       if (res.statusCode == 200) {
@@ -103,7 +103,7 @@ class LyricsService {
     try {
       final uri = Uri.https('lrclib.net', '/api/search', {'q': query});
       final res = await http.get(uri, headers: {
-        'User-Agent': 'VyseTV/1.0.0',
+        'User-Agent': 'RabbitEars/1.0.0',
       }).timeout(const Duration(seconds: 6));
 
       if (res.statusCode == 200) {

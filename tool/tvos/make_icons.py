@@ -1,4 +1,5 @@
-"""Makes the Apple TV icon and Top Shelf images from VyseTV's helmet mark.
+"""SUPERSEDED by tool/branding/make_icons.swift (Rabbit Ears); running this would bring the old
+mark back. Made the Apple TV icon and Top Shelf images from VyseTV's helmet mark.
 
     python tool/tvos/make_icons.py
 
@@ -116,4 +117,5 @@ def main():
 
 
 if __name__ == '__main__':
+    raise SystemExit('Superseded: run swift tool/branding/make_icons.swift')
     main()

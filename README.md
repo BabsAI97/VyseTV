@@ -1,6 +1,19 @@
-<p align="center"><img src="assets/brand/vysetv_mark.png" width="104" alt="VyseTV"></p>
+<p align="center"><img src="assets/brand/rabbit_ears.png" width="104" alt="Rabbit Ears"></p>
 
-<h1 align="center">VyseTV</h1>
+<h1 align="center">Rabbit Ears</h1>
+
+**Rabbit Ears is a modified version of VyseTV by ayman700-UX** ([ayman700-UX/VyseTV](https://github.com/ayman700-UX/VyseTV)). It was modified from December 2026 (GNU GPL version 3, section 5a):
+
+- new name, logo and colours (3 December 2026);
+- a Live TV guide that is kept on the device and shows at once on the next start.
+
+It is free software under the [GNU GPL version 3](LICENSE), with no warranty. The original copyright notices stay. Rabbit Ears is not made or supported by the VyseTV project. What changed, what keeps the old name and how to build it: [plans/RABBIT-EARS.md](plans/RABBIT-EARS.md).
+
+---
+
+The rest of this file is VyseTV's own README, kept as it was written. Its downloads, website, Discord and badges are the original project's.
+
+<h2 align="center">VyseTV (the original project)</h2>
 
 <p align="center">
   Everything you watch, in one app.<br>

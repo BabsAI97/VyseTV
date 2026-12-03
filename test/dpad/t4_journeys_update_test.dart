@@ -46,7 +46,7 @@ Future<void> _offer(WidgetTester t, {String notes = 'Fixes for the TV.', bool by
   });
   if (!byItself) unawaited(showUpdateDialog(t.element(find.byType(AppShell))));
   await Bed.settle(t, rounds: 4);
-  expect(find.text('VyseTV 9.0.0 is ready'), findsOneWidget, reason: byItself ? 'the box came up by itself' : 'the box came up');
+  expect(find.text('Rabbit Ears 9.0.0 is ready'), findsOneWidget, reason: byItself ? 'the box came up by itself' : 'the box came up');
 }
 
 /// What the updater does when its state changes.
@@ -158,7 +158,7 @@ void main() {
     expect(_home(t).pixels, page);
     await Bed.picture(t, 'tv3/update_box');
     await Bed.back(t);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsNothing, reason: 'Back closed it (Later)');
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsNothing, reason: 'Back closed it (Later)');
   }, variant: tv);
 
   testWidgets('Left and Right reach every button and never leave the box; Up, Down and held arrows go nowhere; nothing behind moves', (t) async {
@@ -182,7 +182,7 @@ void main() {
       await _hold(t, key, const Duration(seconds: 2));
       expect(_inBox(), isTrue, reason: 'a held $key stays in the box');
     }
-    expect(find.text('VyseTV 9.0.0 is ready'), findsOneWidget);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsOneWidget);
     expect(_home(t).pixels, page, reason: 'no key reached the page behind the box');
     await Bed.back(t);
   }, variant: tv);
@@ -191,7 +191,7 @@ void main() {
     final (card, page) = await _onHome(t);
     await _offer(t);
     await Bed.back(t);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsNothing);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsNothing);
     expect(identical(_focus, card), isTrue, reason: 'focus is back where it was: ${Bed.focused()}');
     expect(_home(t).pixels, closeTo(page, 1));
     expect(Updater.instance.shownThisRun, isTrue, reason: 'it does not come up again by itself until the next start');
@@ -203,7 +203,7 @@ void main() {
     await _offer(t);
     await Bed.left(t);
     await Bed.ok(t);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsNothing);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsNothing);
     expect(identical(_focus, card), isTrue);
     expect(AppSettings.updateSkipped.value, '');
     // again, as from Settings, and skipped this time
@@ -211,7 +211,7 @@ void main() {
     await Bed.left(t, times: 2);
     expect(_label(), 'Skip this version');
     await Bed.ok(t);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsNothing);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsNothing);
     expect(AppSettings.updateSkipped.value, '9.0.0');
     expect(identical(_focus, card), isTrue);
     expect(_home(t).pixels, closeTo(page, 1));
@@ -271,7 +271,7 @@ void main() {
     final (card, page) = await _onHome(t);
     await _offer(t);
     await _stage(t, UpdateStage.downloading, progress: .1);
-    expect(find.text('Downloading VyseTV 9.0.0'), findsOneWidget);
+    expect(find.text('Downloading Rabbit Ears 9.0.0'), findsOneWidget);
     expect(_label(), 'Cancel', reason: 'Update gave way to Cancel, and focus with it');
     expect(DpadRoot.debugRinged, same(_focus));
     for (var p = .2; p < .9; p += .1) {
@@ -310,7 +310,7 @@ void main() {
     expect(_label(), 'Cancel');
     // what Cancel ends in (the updater stops the download and offers the release again)
     await _stage(t, UpdateStage.available);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsOneWidget);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsOneWidget);
     expect(_label(), 'Update');
     await Bed.back(t);
   }, variant: tv);
@@ -327,7 +327,7 @@ void main() {
     _tell();
     unawaited(showUpdateDialog(t.element(find.byType(AppShell))));
     await Bed.settle(t, rounds: 4);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsOneWidget);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget, reason: 'the code that takes a phone to the release');
     expect(find.text('Update'), findsNothing, reason: 'nothing to download on this TV');
     expect(_label(), 'Done');
@@ -339,7 +339,7 @@ void main() {
     expect(_label(), 'Done');
     await Bed.picture(t, 'tv3/update_box_by_phone');
     await Bed.back(t);
-    expect(find.text('VyseTV 9.0.0 is ready'), findsNothing);
+    expect(find.text('Rabbit Ears 9.0.0 is ready'), findsNothing);
     expect(identical(_focus, card), isTrue, reason: 'focus is back where it was');
   }, variant: tv);
 }

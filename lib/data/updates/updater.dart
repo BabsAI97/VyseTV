@@ -168,8 +168,8 @@ class Updater extends ChangeNotifier {
     if (byPhone) return 'Scan the code with your phone: it opens the new version for this TV and how to put it on';
     if (file == null) return 'Opens the download page';
     if (Platform.isAndroid) return 'Downloads it, then Android asks to install';
-    if (Platform.isWindows) return 'Downloads it, then VyseTV restarts';
-    if (Platform.isLinux) return _appImage == null ? 'Opens the download' : 'Downloads it, then VyseTV restarts';
+    if (Platform.isWindows) return 'Downloads it, then Rabbit Ears restarts';
+    if (Platform.isLinux) return _appImage == null ? 'Opens the download' : 'Downloads it, then Rabbit Ears restarts';
     if (Platform.isMacOS) return 'Downloads it and opens the disk image';
     return 'Opens the download';
   }
@@ -359,7 +359,7 @@ class Updater extends ChangeNotifier {
 
   String _name(UpdateInfo u, String url) {
     final ext = Platform.isAndroid ? 'apk' : (Platform.isWindows ? (_setupFile != null ? 'exe' : 'zip') : (Platform.isMacOS ? 'dmg' : (Platform.isLinux ? 'AppImage' : (RegExp(r'\.([A-Za-z0-9]{2,8})$').firstMatch(Uri.parse(url).path)?[1] ?? 'bin'))));
-    return 'VyseTV-${u.version.replaceAll(RegExp(r'[^0-9A-Za-z.]'), '_')}.$ext';
+    return 'RabbitEars-${u.version.replaceAll(RegExp(r'[^0-9A-Za-z.]'), '_')}.$ext';
   }
 
   /// The checked file, or null when it was called off. Each address is tried in turn; one that
@@ -478,7 +478,7 @@ class Updater extends ChangeNotifier {
   /// working from the old file until it closes), then starts.
   Future<void> _installAppImage(File f) async {
     final target = _appImage;
-    if (target == null) throw const _Failed("VyseTV wasn't started from an AppImage, so it can't replace itself.");
+    if (target == null) throw const _Failed("Rabbit Ears wasn't started from an AppImage, so it can't replace itself.");
     final staged = File('$target.new');
     try {
       await f.copy(staged.path);
@@ -515,7 +515,7 @@ class Updater extends ChangeNotifier {
       await probe.writeAsString('ok');
       await probe.delete();
     } catch (_) {
-      throw const _Failed("VyseTV's folder can't be written to from here. Unzip the new version over it by hand.");
+      throw const _Failed("Rabbit Ears' folder can't be written to from here. Unzip the new version over it by hand.");
     }
     final unpack = Directory('${zip.parent.path}\\unpacked-${u.version}');
     if (await unpack.exists()) await unpack.delete(recursive: true);
@@ -545,7 +545,7 @@ class Updater extends ChangeNotifier {
         break;
       }
     }
-    if (fresh == null) throw const _Failed("The update doesn't look like VyseTV, so it wasn't used.");
+    if (fresh == null) throw const _Failed("The update doesn't look like Rabbit Ears, so it wasn't used.");
     final script = File('${zip.parent.path}\\vyse-update.cmd');
     await script.writeAsString(
       [

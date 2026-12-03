@@ -346,7 +346,7 @@ class _Addons extends PhoneItem {
 /// The debrid key, typed (or pasted) on the phone: checked with the service, then kept in the
 /// TV's keychain like one typed on the TV. It never comes back to the phone.
 class _DebridKey extends PhoneItem {
-  _DebridKey() : super('debrid.key', Debrid.provider == null ? 'Key' : '${Debrid.provider!.label} key', "Kept in this TV's keychain. It never goes to your VyseTV account.");
+  _DebridKey() : super('debrid.key', Debrid.provider == null ? 'Key' : '${Debrid.provider!.label} key', "Kept in this TV's keychain. It never goes to your Rabbit Ears account.");
   @override
   String get kind => 'secret';
   @override
@@ -381,7 +381,7 @@ class _DebridKey extends PhoneItem {
 /// like one typed on the TV (and FebBox is switched on and asked first). It never comes back to
 /// the phone.
 class _FebBoxToken extends PhoneItem {
-  _FebBoxToken() : super('febbox.token', 'FebBox UI token', "For films and shows from your own FebBox account. Kept in this TV's keychain; it never goes to your VyseTV account.");
+  _FebBoxToken() : super('febbox.token', 'FebBox UI token', "For films and shows from your own FebBox account. Kept in this TV's keychain; it never goes to your Rabbit Ears account.");
   @override
   String get kind => 'secret';
   @override
@@ -410,7 +410,7 @@ class _FebBoxToken extends PhoneItem {
 /// Your own TMDB key, pasted on the phone: checked with TMDB, then kept in the TV's keychain like
 /// one typed on the TV, and used instead of VyseTV's. It never comes back to the phone.
 class _TmdbKey extends PhoneItem {
-  _TmdbKey() : super('tmdb.key', 'TMDB key', "Your own key from themoviedb.org, used instead of VyseTV's. Kept in this TV's keychain; it never goes to your VyseTV account.");
+  _TmdbKey() : super('tmdb.key', 'TMDB key', "Your own key from themoviedb.org, used instead of Rabbit Ears'. Kept in this TV's keychain; it never goes to your Rabbit Ears account.");
   @override
   String get kind => 'secret';
   @override
@@ -444,7 +444,7 @@ class _Dns extends PhoneItem {
     : super(
         AppSettings.dns.key,
         'Encrypted DNS',
-        "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. "
+        "Look up the sites Rabbit Ears uses over HTTPS with the service you pick, instead of your network's DNS. "
             '${EncryptedDns.coverage(media3: PlayerEngine.isMedia3, tvPlayer: LinuxTv.isTv)}',
       );
   @override
@@ -494,7 +494,7 @@ class _Lean extends PhoneItem {
     : super(
         'device.lean',
         'Lighter interface',
-        'Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up',
+        'Fewer animations and effects, so Rabbit Ears stays quick on this TV. Switch it off for the full look if your TV keeps up',
       );
   @override
   String get kind => 'toggle';
@@ -986,7 +986,7 @@ List<PhoneItem> _usenetItems() {
       'usenet.profile',
       'Your own sorting profile',
       sub: custom == null
-          ? 'Paste a profile copied from VyseTV (Settings > Usenet > Your own sorting profile > Copy) to use it on the TV.'
+          ? 'Paste a profile copied from Rabbit Ears (Settings > Usenet > Your own sorting profile > Copy) to use it on the TV.'
           : 'The one saved now is in the box, to copy. Paste another over it to use that one instead.',
       placeholder: 'Paste a sorting profile here',
       max: 11000,
@@ -1024,7 +1024,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
   final lg = LinuxTv.isTv;
   return [
     PhoneSection('playback', 'Playback', 'How videos play by default.', [
-      _Toggle(AppSettings.streamingMode, 'Streaming mode', "On: videos play right away from VyseTV's servers. Off: pick a source from your addons first"),
+      _Toggle(AppSettings.streamingMode, 'Streaming mode', "On: videos play right away from Rabbit Ears' servers. Off: pick a source from your addons first"),
       _Toggle(
         AppSettings.autoplayBest,
         'Autoplay the best source',
@@ -1044,7 +1044,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
     if (Torrents.supported)
       PhoneSection('torrents', 'Torrents', 'For torrent sources, with P2P streaming on.', [
         _Choice<int>(AppSettings.torrentMemory, 'Memory', [for (final m in Torrents.memoryChoices) (m, _size(m))],
-            sub: 'More plays smoother; too much can close VyseTV on a TV with little memory', shown: (_) => Torrents.memory),
+            sub: 'More plays smoother; too much can close Rabbit Ears on a TV with little memory', shown: (_) => Torrents.memory),
         _Choice<int>(AppSettings.torrentPreload, 'Load before playing', [for (final m in Torrents.preloadChoices) (m, _size(m))],
             sub: 'More takes longer to start, with fewer stops early on', shown: (_) => Torrents.preload),
         _Choice<int>(AppSettings.torrentConnections, 'Connections', [for (final n in Torrents.connectionChoices) (n, '$n')],
@@ -1104,11 +1104,11 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         _Group('Styled subtitles'),
         _Choice<String>(AppSettings.subtitleAss, 'Show them', const [('scale', 'Keep as made'), ('force', 'Use my style'), ('strip', 'Plain')], sub: 'Anime fansubs (ASS/SSA) often bring their own fonts, colours, signs and karaoke.'),
       ],
-      _Action('subs.reset', 'Caption style', sub: 'Back to how VyseTV draws subtitles out of the box', button: 'Reset', confirm: 'Reset the caption style on the TV?', run: SubtitleStyle.resetCaption),
+      _Action('subs.reset', 'Caption style', sub: 'Back to how Rabbit Ears draws subtitles out of the box', button: 'Reset', confirm: 'Reset the caption style on the TV?', run: SubtitleStyle.resetCaption),
     ]),
     PhoneSection('appearance', 'Appearance', 'The light behind every page, how Home looks, and what the navbar shows.', [
-      _Choice<String>(AppSettings.themeStyle, 'Style', const [('glow', 'VyseTV'), ('solid', 'Solid')],
-          sub: "VyseTV: deep navy, your theme in the accents and glowing behind the pages. Solid: the whole app in your theme's colours"),
+      _Choice<String>(AppSettings.themeStyle, 'Style', const [('glow', 'Rabbit Ears'), ('solid', 'Solid')],
+          sub: "Rabbit Ears: deep navy, your theme in the accents and glowing behind the pages. Solid: the whole app in your theme's colours"),
       _Choice<String>(AppSettings.themeId, 'Look', [for (final t in appThemes) (t.id, t.name)], colors: {for (final t in appThemes) t.id: t.swatch.toARGB32()}),
       _Choice<int>(AppSettings.uiScale, 'Interface size', [for (final s in InterfaceScale.steps) (s, '$s%')],
           sub: 'Everything bigger or smaller on the TV. Smaller fits more on the screen; bigger reads better from across the room'),
@@ -1132,14 +1132,14 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
           AppSettings.renderer,
           'Renderer',
           const [('', 'Automatic'), ('skia', 'Skia'), ('impeller', 'Impeller')],
-          sub: 'What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing. '
-              'Automatic picks for this TV. A change applies the next time VyseTV starts',
+          sub: 'What draws Rabbit Ears. One can be quicker than the other on a given TV: compare them with the frame timing. '
+              'Automatic picks for this TV. A change applies the next time Rabbit Ears starts',
           shown: (v) => const ['skia', 'impeller'].contains(v) ? v : '',
         ),
       _Order<NavItem>(
         'nav',
         'Navigation',
-        sub: 'The sections in the navbar, in order. Switch one off to hide it. VyseTV opens on the first one showing.',
+        sub: 'The sections in the navbar, in order. Switch one off to hide it. Rabbit Ears opens on the first one showing.',
         list: () => NavLayout.all,
         idOf: (s) => s.id,
         labelOf: (s) => s.label,
@@ -1196,14 +1196,14 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Group('Trakt'),
       _Toggle(AppSettings.traktScrobble, 'Scrobble what I watch', 'Films, shows and anime, as you play them'),
       _Toggle(AppSettings.traktList, 'Sync My List', 'Adding here puts it on your Trakt watchlist'),
-      _Toggle(AppSettings.traktHistory, 'History removals reach Trakt', 'Removing a title from History here also removes the plays VyseTV sent to Trakt'),
+      _Toggle(AppSettings.traktHistory, 'History removals reach Trakt', 'Removing a title from History here also removes the plays Rabbit Ears sent to Trakt'),
     ]),
     PhoneSection('profile', 'Profile and more', 'Your name here, Party and music, and updates.', [
       _Text(AppSettings.displayName, 'Display name', max: 24, placeholder: 'Your name'),
       _Toggle(AppSettings.partyLibrary, 'Show my library', 'Your Party profile shows your My List, liked songs, public playlists and the artists you follow'),
       _Toggle(AppSettings.musicAutoplay, 'Music autoplay', 'When your queue runs out, keep playing songs like the last one.'),
       _Toggle(AppSettings.partySounds, 'Party sounds', 'For people coming and going, and for messages'),
-      _Toggle(AppSettings.updateAuto, 'Check for updates automatically', 'Looks for a new version when VyseTV starts, and tells you'),
+      _Toggle(AppSettings.updateAuto, 'Check for updates automatically', 'Looks for a new version when Rabbit Ears starts, and tells you'),
     ]),
   ];
 }

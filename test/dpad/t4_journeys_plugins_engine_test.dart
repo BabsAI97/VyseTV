@@ -127,7 +127,7 @@ void main() {
     helpers,
   );
 
-  test("a scraper from a scraper list: CommonJS, cheerio and crypto-js by require, and its answer turned into VyseTV's", () async {
+  test("a scraper from a scraper list: CommonJS, cheerio and crypto-js by require, and its answer turned into Rabbit Ears'", () async {
     final res = await scraper(r'''
       var cheerio = require('cheerio-without-node-native');
       var CryptoJS = require('crypto-js');
