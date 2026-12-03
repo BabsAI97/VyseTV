@@ -3,6 +3,8 @@
 // file is never built, and a programme of a channel nobody asked about is dropped at its
 // opening tag.
 
+import 'dart:convert';
+
 import '../../models/iptv/iptv_models.dart';
 
 /// The channels wanted from a guide. Both map to the caller's own keys: [byId] from XMLTV
@@ -24,7 +26,7 @@ final _cdata = RegExp(r'<!\[CDATA\[(.*?)\]\]>', dotAll: true);
 final _time = RegExp(r'^\s*(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*(?:([+-])(\d\d):?(\d\d))?');
 
 /// The longest description kept.
-const _longest = 400;
+const _longest = 200;
 
 /// An element still not closed after this many characters is given up on (a broken file).
 const _runaway = 1024 * 1024;
@@ -82,8 +84,14 @@ Future<Map<String, List<EpgEntry>>> readXmltv(
   required XmltvWanted wanted,
   required DateTime from,
   required DateTime to,
+  Duration describe = const Duration(hours: 6),
 }) async {
+  // a programme starting after this keeps its title only (a TV has little memory)
+  final describedUntil = from.add(describe);
   final found = <String, List<_Raw>>{};
+  // what was found by display name alone: used only for keys no id gave anything
+  final byName = <String, List<_Raw>>{};
+  final nameSource = <String, String>{};
   // ids learnt from <channel> display names (a guide lists its channels before its programmes)
   final named = <String, Set<String>>{};
 
@@ -100,18 +108,24 @@ Future<Map<String, List<EpgEntry>>> readXmltv(
     final a = _attributes(tag);
     final id = a['channel']?.toLowerCase();
     if (id == null) return;
-    final keys = wanted.byId[id] ?? named[id];
+    final byId = wanted.byId[id];
+    final keys = byId ?? named[id];
     if (keys == null) return;
     final start = xmltvTime(a['start']);
     final stop = xmltvTime(a['stop']);
     if (start == null || !start.isBefore(to)) return;
     if (!(stop ?? start.add(const Duration(hours: 4))).isAfter(from)) return;
     final title = _title.firstMatch(body);
-    var description = _text(_desc.firstMatch(body)?[1] ?? '');
+    var description = start.isBefore(describedUntil) ? _text(_desc.firstMatch(body)?[1] ?? '') : '';
     if (description.length > _longest) description = '${description.substring(0, _longest)}…';
     final entry = _Raw(title == null ? '' : _text(title[1]!), description, start, stop);
     for (final key in keys) {
-      (found[key] ??= []).add(entry);
+      if (byId != null) {
+        (found[key] ??= []).add(entry);
+      } else if (nameSource.putIfAbsent(key, () => id) == id) {
+        // (two guide channels with one name: the first one only)
+        (byName[key] ??= []).add(entry);
+      }
     }
   }
 
@@ -156,7 +170,7 @@ Future<Map<String, List<EpgEntry>>> readXmltv(
   }
 
   return {
-    for (final f in found.entries) f.key: _finish(f.value),
+    for (final f in {...byName, ...found}.entries) f.key: _finish(f.value),
   };
 }
 
@@ -172,4 +186,11 @@ List<EpgEntry> _finish(List<_Raw> list) {
         stop: e.stop ?? (i + 1 < list.length ? list[i + 1].start : e.start.add(const Duration(hours: 1))),
       ),
   ];
+}
+
+/// The decoder a guide's first bytes ask for: Latin-1 where its opening line says so, else UTF-8.
+Converter<List<int>, String> xmltvDecoder(List<int> head) {
+  final prolog = String.fromCharCodes(head.take(200)).toLowerCase();
+  final latin = RegExp('encoding\\s*=\\s*["\'](iso-8859-1|latin-?1|windows-1252)').hasMatch(prolog);
+  return latin ? const Latin1Decoder(allowInvalid: true) : const Utf8Decoder(allowMalformed: true);
 }

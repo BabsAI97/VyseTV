@@ -92,13 +92,66 @@ void main() {
     expect(xmltvTime('rubbish'), isNull);
   });
 
+  Future<Map<String, List<String>>> read(String body, XmltvWanted wanted) async {
+    final out = await readXmltv(Stream.value('<tv>$body</tv>'), wanted: wanted, from: DateTime.now(), to: DateTime.now().add(const Duration(hours: 24)));
+    return {for (final e in out.entries) e.key: [for (final p in e.value) p.title]};
+  }
+
+  test('a channel found by id takes nothing by name, and a name takes one guide channel', () async {
+    const names = '<channel id="a"><display-name>Same</display-name></channel><channel id="b"><display-name>Same</display-name></channel>';
+    final shows = '${programme('mine', 'By id', -1, 1)}${programme('a', 'First namesake', -1, 1)}${programme('b', 'Second namesake', -1, 1)}';
+    expect(await read('$names$shows', const XmltvWanted(byId: {'mine': {'k'}}, byName: {'same': {'k', 'n'}})), {
+      'k': ['By id'],
+      'n': ['First namesake'],
+    });
+  });
+
+  test('descriptions are kept only for what is near', () async {
+    final out = await readXmltv(
+      Stream.value('<tv>${programme('c', 'Soon', 1, 2)}${programme('c', 'Tonight', 10, 11)}</tv>'),
+      wanted: const XmltvWanted(byId: {'c': {'c'}}),
+      from: DateTime.now(),
+      to: DateTime.now().add(const Duration(hours: 24)),
+    );
+    expect([for (final e in out['c']!) e.description], ['About it', '']);
+  });
+
+  test('a Latin-1 guide is read as one, and one dead address does not lose the other', () async {
+    final latin = '<?xml version="1.0" encoding="ISO-8859-1"?>\n<tv>${programme('one.uk', 'Café', -1, 1)}</tv>';
+    final two = M3uPlaylist(id: 'two', name: 'Two', sourceUrl: null, addedAt: 0, updatedAt: 0, epgUrl: 'http://dead.example/a,http://ok.example/b', channels: playlist.channels);
+    final guides = store((url, file) async {
+      if (url.contains('dead')) throw const HttpException('HTTP 404');
+      await file.writeAsBytes(gzip.encode(latin1.encode(latin)));
+    });
+    await guides.load(two);
+    expect(guides.of(two).value['one.uk']!.single.title, 'Café');
+  });
+
+  test('a guide that knows none of the channels is not downloaded again at once, and delete forgets', () async {
+    var asked = 0;
+    final none = store((url, file) async {
+      asked++;
+      await file.writeAsString('<tv>${programme('someone.else', 'X', -1, 1)}</tv>');
+    });
+    await none.load(playlist);
+    await none.load(playlist);
+    expect(asked, 1);
+
+    final kept = store(gzipped);
+    await kept.load(playlist);
+    expect(dir.listSync(), isNotEmpty);
+    await kept.forget(playlist.id);
+    expect(dir.listSync(), isEmpty);
+    expect(kept.of(playlist).value, isEmpty);
+  });
+
   test('the next run shows the slim copy at once, then the full guide', () async {
     final first = store(gzipped);
     await first.load(playlist);
     final full = first.of(playlist).value;
     expect(full['one.uk']!.first.title, 'News & weather');
     expect(full['one.uk']!.first.description, 'About it');
-    expect(full['one.uk'], hasLength(3), reason: 'the full guide goes two days ahead');
+    expect(full['one.uk'], hasLength(2), reason: 'a day ahead: a TV has little memory');
     expect(full['n:channel two']!.single.title, 'Found by name');
 
     final files = dir.listSync().map((f) => f.path.split(Platform.pathSeparator).last).toList();

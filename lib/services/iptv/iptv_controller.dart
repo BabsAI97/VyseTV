@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../../data/live_tv/playlist_guide.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import 'hardcoded_channels.dart';
@@ -148,11 +149,10 @@ class IptvController extends ChangeNotifier {
   Future<void>? _xtremeFuture;
 
   // ── Init ──
-  bool _initialized = false;
-  Future<void> init() async {
-    if (_initialized) return;
-    _initialized = true;
+  Future<void>? _initializing;
+  Future<void> init() => _initializing ??= _init();
 
+  Future<void> _init() async {
     final stored = await IptvStore.load();
     _favoritePortals
       ..clear()
@@ -438,6 +438,10 @@ class IptvController extends ChangeNotifier {
   }
 
   Future<void> deleteAllM3uPlaylists() async {
+    await _initializing; // never save over playlists still being read
+    for (final p in m3uPlaylists) {
+      unawaited(playlistGuide.forget(p.id));
+    }
     m3uPlaylists = const [];
     _invalidateChannelCaches();
     await M3uStore.saveAll(m3uPlaylists);
@@ -625,6 +629,7 @@ class IptvController extends ChangeNotifier {
   // M3U Playlist Management
   // ────────────────────────────────────────────────────────────────────────
   Future<void> addM3uFromUrl(String name, String url) async {
+    await _initializing; // never save over playlists still being read
     isM3uLoading = true;
     notifyListeners();
     try {
@@ -649,6 +654,7 @@ class IptvController extends ChangeNotifier {
   }
 
   Future<void> addM3uFromContent(String name, String content) async {
+    await _initializing; // never save over playlists still being read
     isM3uLoading = true;
     notifyListeners();
     try {
@@ -681,7 +687,9 @@ class IptvController extends ChangeNotifier {
   }
 
   Future<void> deleteM3uPlaylist(String id) async {
+    await _initializing; // never save over playlists still being read
     m3uPlaylists = m3uPlaylists.where((p) => p.id != id).toList();
+    unawaited(playlistGuide.forget(id));
     _invalidateChannelCaches();
     await M3uStore.saveAll(m3uPlaylists);
     notifyListeners();

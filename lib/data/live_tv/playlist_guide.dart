@@ -32,22 +32,30 @@ class _Job {
 /// Off the interface's thread: reads the downloaded guides and writes the slim copy.
 Future<Map<String, List<EpgEntry>>> _read(_Job job) async {
   final out = <String, List<EpgEntry>>{};
+  Object? broken;
+  var read = 0;
   for (final path in job.files) {
-    final file = File(path);
-    final head = await file.openRead(0, 2).fold<List<int>>([], (a, b) => a..addAll(b));
-    Stream<List<int>> bytes = file.openRead();
-    if (head.length == 2 && head[0] == 0x1f && head[1] == 0x8b) bytes = bytes.transform(gzip.decoder);
-    final guide = await readXmltv(
-      bytes.transform(const Utf8Decoder(allowMalformed: true)),
-      wanted: XmltvWanted(byId: job.byId, byName: job.byName),
-      from: job.now,
-      to: job.now.add(PlaylistGuide.ahead),
-    );
-    // (where two guides know a channel, the first named wins)
-    for (final e in guide.entries) {
-      out.putIfAbsent(e.key, () => e.value);
+    try {
+      final file = File(path);
+      final magic = await file.openRead(0, 2).fold<List<int>>([], (a, b) => a..addAll(b));
+      final zipped = magic.length == 2 && magic[0] == 0x1f && magic[1] == 0x8b;
+      Stream<List<int>> bytes() => zipped ? file.openRead().transform(gzip.decoder) : file.openRead();
+      final guide = await readXmltv(
+        bytes().transform(xmltvDecoder(await bytes().first)),
+        wanted: XmltvWanted(byId: job.byId, byName: job.byName),
+        from: job.now,
+        to: job.now.add(PlaylistGuide.ahead),
+      );
+      // (where two guides know a channel, the first named wins)
+      for (final e in guide.entries) {
+        out.putIfAbsent(e.key, () => e.value);
+      }
+      read++;
+    } catch (e) {
+      broken = e;
     }
   }
+  if (read == 0 && broken != null) throw FormatException('unreadable guide (${broken.runtimeType})');
   if (out.isNotEmpty) await GuideCache.replace(job.slimPath, GuideCache.encode(out, job.now, job.limit));
   return out;
 }
@@ -55,6 +63,7 @@ Future<Map<String, List<EpgEntry>>> _read(_Job job) async {
 class _State {
   final guide = ValueNotifier<Map<String, List<EpgEntry>>>(const {});
   String? url;
+  DateTime? lookedAt;
   bool restored = false;
   DateTime? fetchedAt;
   Future<void>? loading;
@@ -83,7 +92,7 @@ class PlaylistGuide {
   final Future<void> Function(String playlistId, String epgUrl)? _onFoundUrl;
 
   /// How far ahead the full guide goes (a TV has little memory).
-  static const ahead = Duration(hours: 48);
+  static const ahead = Duration(hours: 24);
 
   /// A guide older than this is downloaded again when its playlist is opened.
   static const refreshAfter = Duration(hours: 3);
@@ -93,12 +102,24 @@ class PlaylistGuide {
   static const limit = 4000;
 
   final _states = <String, _State>{};
+  Future<void> _reading = Future.value(); // one guide is read at a time: memory
 
   /// A channel's key in [of]: its tvg-id, else its name.
   static String keyOf(M3uChannel c) =>
       c.tvgId.isNotEmpty ? c.tvgId.toLowerCase() : 'n:${(c.tvgName.isNotEmpty ? c.tvgName : c.name).toLowerCase()}';
 
   _State _state(M3uPlaylist p) => _states.putIfAbsent(p.id, _State.new);
+
+  static String _fileName(String playlistId) => 'xmltv_${sha1.convert(utf8.encode(playlistId))}.json';
+
+  /// The playlist was deleted: its guide leaves memory and the device. Never throws.
+  Future<void> forget(String playlistId) async {
+    _states.remove(playlistId);
+    try {
+      final f = File(await GuideCache(folder: _folder, fileName: _fileName(playlistId)).path());
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
 
   /// A playlist's programmes by [keyOf]; empty until there is something.
   ValueListenable<Map<String, List<EpgEntry>>> of(M3uPlaylist p) => _state(p).guide;
@@ -122,14 +143,16 @@ class PlaylistGuide {
     var url = s.url ?? p.epgUrl;
     if (url == null) {
       final source = p.sourceUrl;
-      if (source == null) return;
+      final looked = s.lookedAt;
+      if (source == null || (looked != null && DateTime.now().difference(looked) < _retryAfter)) return;
+      s.lookedAt = DateTime.now();
       url = M3uParser.epgUrl(await _fetchPlaylist(source));
       await _onFoundUrl?.call(p.id, url);
     }
     s.url = url;
     if (url.isEmpty) return;
 
-    final name = 'xmltv_${sha1.convert(utf8.encode('${p.id}|$url'))}.json';
+    final name = _fileName(p.id);
     final cache = GuideCache(folder: _folder, fileName: name, limit: limit);
     if (!s.restored) {
       final kept = await cache.read();
@@ -156,16 +179,31 @@ class PlaylistGuide {
     final temp = await _temporary();
     final files = <File>[];
     try {
+      final got = <String>[];
+      Object? failed;
       for (final (i, one) in url.split(',').map((u) => u.trim()).where((u) => u.isNotEmpty).indexed) {
         final file = File('${temp.path}${Platform.pathSeparator}$name.$i.download');
         files.add(file);
-        await _download(one, file);
+        try {
+          await _download(one, file);
+          got.add(file.path);
+        } catch (e) {
+          failed = e; // another address may still answer
+        }
       }
-      final fresh = await compute(_read, _Job([for (final f in files) f.path], byId, byName, await cache.path(), limit, now));
-      if (fresh.isNotEmpty) {
-        s.guide.value = fresh;
-        s.fetchedAt = now;
+      if (got.isEmpty && failed != null) throw failed;
+      if (_states[p.id] != s) return; // deleted meanwhile
+      final job = _Job(got, byId, byName, await cache.path(), limit, now);
+      final reading = _reading.then((_) => compute(_read, job));
+      _reading = reading.then((_) {}, onError: (Object _) {});
+      final fresh = await reading;
+      if (_states[p.id] != s) {
+        await forget(p.id);
+        return;
       }
+      // read through: not again for [refreshAfter], even if it knew none of the channels
+      s.fetchedAt = now;
+      if (fresh.isNotEmpty) s.guide.value = fresh;
     } finally {
       for (final f in files) {
         try {
@@ -185,11 +223,12 @@ class PlaylistGuide {
       final sink = file.openWrite();
       try {
         var size = 0;
-        await for (final chunk in response.stream.timeout(const Duration(seconds: 30))) {
+        // (addStream waits for the disk, so a fast line doesn't pile the file up in memory)
+        await sink.addStream(response.stream.timeout(const Duration(seconds: 30)).map((chunk) {
           size += chunk.length;
           if (size > 150 * 1024 * 1024) throw const HttpException('guide too large');
-          sink.add(chunk);
-        }
+          return chunk;
+        }));
       } finally {
         await sink.close();
       }
