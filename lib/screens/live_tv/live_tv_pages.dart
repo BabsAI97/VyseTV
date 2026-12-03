@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/iptv_playback.dart';
+import '../../data/live_tv/live_guide.dart';
 import '../../data/live_tv/live_tv.dart';
+import '../../data/live_tv/playlist_guide.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../data/live_tv/match_finder.dart';
 import '../../data/live_tv/sports_schedule.dart';
@@ -498,10 +500,13 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   void initState() {
     super.initState();
     _text.addListener(() => setState(() {}));
+    liveGuide.addWatcher(); // its clock moves the "on now" lines
+    unawaited(playlistGuide.load(widget.playlist));
   }
 
   @override
   void dispose() {
+    liveGuide.removeWatcher();
     _scroll.dispose();
     _text.dispose();
     super.dispose();
@@ -516,7 +521,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       for (final c in pl.channels)
         if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
     ];
-    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name)];
+    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epg: () => playlistGuide.epgFor(pl, c))];
     return _LivePage(
       scroll: _scroll,
       title: pl.name,
@@ -549,15 +554,43 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
         else
           SliverPadding(
             padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
-            sliver: captionedGrid(
-              maxWidth: _tileW(context),
-              aspect: .62,
-              caption: 26,
-              itemCount: list.length,
-              itemBuilder: (context, i) => StreamCard(name: list[i].name, image: list[i].logo, onTap: () => openLivePlayer(context, items, i)),
+            sliver: ValueListenableBuilder<Map<String, List<EpgEntry>>>(
+              valueListenable: playlistGuide.of(pl),
+              builder: (context, guide, _) => captionedGrid(
+                maxWidth: _tileW(context),
+                aspect: .62,
+                caption: guide.isEmpty ? 26 : 44,
+                itemCount: list.length,
+                itemBuilder: (context, i) => StreamCard(
+                  name: list[i].name,
+                  image: list[i].logo,
+                  onTap: () => openLivePlayer(context, items, i),
+                  below: guide.isEmpty ? null : _OnNow(guide[PlaylistGuide.keyOf(list[i])] ?? const []),
+                ),
+              ),
             ),
           ),
       ],
     );
   }
+}
+
+/// What a playlist channel has on now, under its card. Empty (but as tall) when unknown.
+class _OnNow extends StatelessWidget {
+  const _OnNow(this.guide);
+  final List<EpgEntry> guide;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<DateTime>(
+        valueListenable: liveGuide.clock,
+        builder: (context, _, _) => Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            NowNext.of(guide, DateTime.now()).now?.title ?? ' ',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: VyseColors.textDim, height: 1.25),
+          ),
+        ),
+      );
 }

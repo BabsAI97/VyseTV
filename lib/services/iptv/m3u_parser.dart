@@ -85,6 +85,17 @@ class M3uParser {
     return out;
   }
 
+  /// The XMLTV guide a playlist names in its header (url-tvg, or x-tvg-url), or '' for none.
+  /// Several may be listed, separated by commas.
+  static String epgUrl(String content) {
+    final start = content.indexOf('#EXTM3U');
+    if (start < 0) return '';
+    final end = content.indexOf('\n', start);
+    final header = content.substring(start + '#EXTM3U'.length, end < 0 ? content.length : end);
+    final attrs = _parseAttrs(header);
+    return (attrs['url-tvg'] ?? attrs['x-tvg-url'] ?? attrs['tvg-url'] ?? '').trim();
+  }
+
   static bool _looksLikeUrl(String s) {
     final lower = s.toLowerCase();
     return lower.startsWith('http://') ||

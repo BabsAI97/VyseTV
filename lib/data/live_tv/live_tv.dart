@@ -10,6 +10,7 @@ import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/iptv_controller.dart';
 import 'live_favorites.dart';
 import 'live_guide.dart';
+import 'playlist_guide.dart';
 import 'portal_names.dart';
 
 IptvController get iptv => IptvController.instance;
@@ -23,7 +24,12 @@ void ensureIptvStarted() {
   _iptvStarted = true;
   unawaited(liveGuide.restore()); // last run's guide, for the rows to show at once
   _guideFlush ??= AppLifecycleListener(onHide: () => unawaited(liveGuide.flush()));
-  iptv.init();
+  // each playlist's guide: the kept copy first, then a fresh one behind it
+  unawaited(iptv.init().then((_) async {
+    for (final p in iptv.m3uPlaylists) {
+      await playlistGuide.load(p);
+    }
+  }));
 }
 
 /// Anything the Live TV player can play: a portal channel, a movie, an episode, an M3U entry.
@@ -60,8 +66,9 @@ class LiveItem {
         favoriteKey: LiveFavorites.keyOf(h.portal, h.stream),
       );
 
-  factory LiveItem.m3u(M3uChannel c, {String? playlist}) => LiveItem(
+  factory LiveItem.m3u(M3uChannel c, {String? playlist, Future<List<EpgEntry>> Function()? epg}) => LiveItem(
         title: c.name,
+        epg: epg,
         subtitle: [?playlist, if (c.group.isNotEmpty) c.group].join('  ·  '),
         logo: c.logo,
         url: c.url,
