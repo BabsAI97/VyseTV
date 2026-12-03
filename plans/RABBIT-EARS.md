@@ -44,11 +44,14 @@ appeared, and M3U playlists had no guide at all. So there was no 44 s parse to c
 - The guide address is the playlist's own `url-tvg` / `x-tvg-url` header. A playlist added
   earlier is looked at once, then remembered. Needs no Xtream API.
 - `xmltv.dart`: reads the file in pieces, keeping only this playlist's channels (by `tvg-id`,
-  else by name) for the next 48 h. Gzipped or plain. Runs off the interface's thread.
+  else by name) for the next 24 h, with
+  descriptions for the next 6 h only. Gzipped or plain. Runs off the interface's thread.
 - `playlist_guide.dart`: shows the slim copy (next 24 h, no descriptions) at once, then
   downloads the full guide and swaps it in. Again after 3 h; a failure keeps the copy.
 - The playlist page shows what is on under each channel; the player shows now and next.
-- Loading starts when Live TV opens.
+- A playlist's guide loads when that playlist is opened; one is read at a time. Deleting the
+  playlist deletes it.
+- Unchecked: where the TV puts temporary files (a RAM-backed /tmp would hold the download).
 
 ### Xtream portals (`c205034`)
 
