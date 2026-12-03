@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/iptv/iptv_models.dart';
 import '../../services/iptv/iptv_network.dart' show IptvClient;
-import 'live_tv.dart';
+import 'guide_cache.dart';
 
 /// "17:05", the way the Live TV player writes times.
 String guideTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -43,12 +43,13 @@ class NowNext {
 typedef GuideFetch = Future<List<EpgEntry>> Function(VerifiedPortal portal, IptvStream stream, {required bool first, required int limit});
 
 class _Slot {
-  _Slot(this.portal, this.stream);
+  _Slot(this.portal, this.stream, List<EpgEntry>? kept) : data = ValueNotifier<List<EpgEntry>?>(kept);
   final VerifiedPortal portal;
   final IptvStream stream;
 
-  /// null until the first answer; empty when the portal has no guide for the channel.
-  final data = ValueNotifier<List<EpgEntry>?>(null);
+  /// null until there is something (the copy kept on the device, or the first answer); empty
+  /// when the portal has no guide for the channel.
+  final ValueNotifier<List<EpgEntry>?> data;
   DateTime? fetchedAt;
   DateTime? scheduleAt;
   int wanted = 0;
@@ -61,10 +62,28 @@ class _Slot {
 /// at a time, newest first, drops requests for rows that scrolled away before their turn, and
 /// keeps every answer for the rest of the session. A portal with a thousand channels only ever
 /// costs as many requests as rows you actually stopped on.
+///
+/// With a [GuideCache], answers are also kept on the device: after [restore], a row shows what
+/// it knew last time at once, and is asked again all the same.
 class GuideLoader {
-  GuideLoader({GuideFetch? fetch, this.maxActive = 3, this.settle = const Duration(milliseconds: 220)}) : _fetch = fetch ?? _portalFetch;
+  GuideLoader({GuideFetch? fetch, GuideCache? cache, this.maxActive = 3, this.settle = const Duration(milliseconds: 220), this.saveAfter = const Duration(seconds: 5)})
+      : _fetch = fetch ?? _portalFetch,
+        _cache = cache;
 
   final GuideFetch _fetch;
+  final GuideCache? _cache;
+
+  /// How long after an answer the device's copy is written (answers arrive in runs).
+  final Duration saveAfter;
+
+  /// Programmes asked for per channel: most of a day, so the kept copy is still of use tomorrow.
+  static const programmes = 24;
+
+  /// The slim guide by [GuideCache.keyFor], oldest answer first.
+  var _kept = <String, List<EpgEntry>>{};
+  Future<void>? _restoring;
+  Future<void> _saving = Future.value();
+  Timer? _save;
 
   /// Requests in flight at once: portals are quick to throttle.
   final int maxActive;
@@ -95,13 +114,51 @@ class GuideLoader {
 
   static String keyOf(VerifiedPortal p, IptvStream s) => '${p.key}|${s.streamId}';
 
-  static Future<List<EpgEntry>> _portalFetch(VerifiedPortal p, IptvStream s, {required bool first, required int limit}) {
-    // The first look goes through the controller, so the player finds it already loaded.
-    if (first && limit <= 2 && iptv.activePortal?.key == p.key) return iptv.epgFor(s);
-    return IptvClient.shortEpg(p.portal, s.streamId, limit: limit);
+  static Future<List<EpgEntry>> _portalFetch(VerifiedPortal p, IptvStream s, {required bool first, required int limit}) =>
+      IptvClient.shortEpg(p.portal, s.streamId, limit: limit);
+
+  _Slot _slot(VerifiedPortal p, IptvStream s) => _slots.putIfAbsent(keyOf(p, s), () => _Slot(p, s, _keptFor(keyOf(p, s))));
+
+  List<EpgEntry>? _keptFor(String key) {
+    if (_kept.isEmpty) return null;
+    final list = GuideCache.slim(_kept[GuideCache.keyFor(key)] ?? const [], DateTime.now());
+    return list.isEmpty ? null : list;
   }
 
-  _Slot _slot(VerifiedPortal p, IptvStream s) => _slots.putIfAbsent(keyOf(p, s), () => _Slot(p, s));
+  /// Reads the device's copy, once per run. Rows already waiting get theirs as soon as it is read.
+  Future<void> restore() => _restoring ??= _restore();
+
+  Future<void> _restore() async {
+    final cache = _cache;
+    if (cache == null) return;
+    final read = await cache.read();
+    // (anything answered while the file was being read is newer than the file)
+    read.removeWhere((k, _) => _kept.containsKey(k));
+    _kept = {...read, ..._kept};
+    for (final e in _slots.entries) {
+      if (e.value.data.value == null) e.value.data.value = _keptFor(e.key);
+    }
+  }
+
+  void _keep(_Slot slot, List<EpgEntry> list) {
+    if (_cache == null) return;
+    final key = GuideCache.keyFor(keyOf(slot.portal, slot.stream));
+    _kept.remove(key);
+    _kept[key] = GuideCache.slim(list, DateTime.now());
+    _save ??= Timer(saveAfter, () => unawaited(save()));
+  }
+
+  /// Writes the device's copy now (it is otherwise written [saveAfter] after an answer).
+  Future<void> save() {
+    _save?.cancel();
+    _save = null;
+    final cache = _cache;
+    if (cache == null) return Future.value();
+    return _saving = _saving.then((_) async {
+      await restore(); // never write over a file that hasn't been read
+      await cache.write(Map.of(_kept));
+    });
+  }
 
   /// A page showing guide rows is open (or closed again).
   void addWatcher() {
@@ -148,7 +205,7 @@ class GuideLoader {
     final at = slot.scheduleAt;
     if (slot.scheduleLoading || (at != null && DateTime.now().difference(at) < _scheduleKeep)) return;
     slot.scheduleLoading = true;
-    unawaited(_load(slot, limit: 8).whenComplete(() {
+    unawaited(_load(slot).whenComplete(() {
       slot.scheduleLoading = false;
       slot.scheduleAt = DateTime.now();
     }));
@@ -181,7 +238,7 @@ class GuideLoader {
       slot.queued = false;
       _active++;
       slot.loading = true;
-      unawaited(_load(slot, limit: slot.fetchedAt == null ? 2 : 4).whenComplete(() {
+      unawaited(_load(slot).whenComplete(() {
         slot.loading = false;
         _active--;
         _pump();
@@ -190,19 +247,20 @@ class GuideLoader {
   }
 
   /// Never throws: a failed request leaves the row as it was, with no guide.
-  Future<void> _load(_Slot slot, {required int limit}) async {
+  Future<void> _load(_Slot slot) async {
     var list = const <EpgEntry>[];
     try {
-      list = await _fetch(slot.portal, slot.stream, first: slot.fetchedAt == null, limit: limit).timeout(_timeout);
+      list = await _fetch(slot.portal, slot.stream, first: slot.fetchedAt == null, limit: programmes).timeout(_timeout);
     } catch (_) {}
     slot.fetchedAt = DateTime.now();
     final sorted = [...list]..sort((a, b) => a.start.compareTo(b.start));
     // A refresh that came back empty keeps what it had.
     if (sorted.isNotEmpty || slot.data.value == null) slot.data.value = sorted;
+    if (sorted.isNotEmpty) _keep(slot, sorted);
   }
 }
 
-GuideLoader _liveGuide = GuideLoader();
+GuideLoader _liveGuide = GuideLoader(cache: GuideCache());
 
 /// One loader for the whole app run, so the guide survives leaving and reopening a portal.
 GuideLoader get liveGuide => _liveGuide;

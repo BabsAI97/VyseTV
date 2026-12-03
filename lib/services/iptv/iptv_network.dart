@@ -115,6 +115,25 @@ class IptvClient {
     final url = categoryId.isEmpty ? base : '$base&category_id=${_enc(categoryId)}';
     final text = await _httpGet(url, timeout: const Duration(seconds: 15));
     if (text == null) return [];
+    return decodeStreams(text, kind);
+  }
+
+  /// A channel list longer than this is read off the interface's thread: a large portal's list
+  /// is megabytes of JSON, which stops a TV's picture and remote while it is read.
+  static const heavyList = 200 * 1024;
+
+  /// [text] as channels. [offThread] is swapped out in tests.
+  static Future<List<IptvStream>> decodeStreams(
+    String text,
+    IptvSection kind, {
+    Future<List<IptvStream>> Function((String, IptvSection))? offThread,
+  }) async {
+    if (text.length <= heavyList) return _parseStreams((text, kind));
+    return offThread != null ? offThread((text, kind)) : compute(_parseStreams, (text, kind));
+  }
+
+  static List<IptvStream> _parseStreams((String, IptvSection) message) {
+    final (text, kind) = message;
     try {
       final arr = json.decode(text) as List;
       return arr.map((e) {
