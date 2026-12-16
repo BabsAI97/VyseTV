@@ -18,7 +18,10 @@ class InterfaceScale extends StatelessWidget {
   final Widget child;
 
   /// The sizes offered, in percent.
-  static const steps = [75, 85, 100, 115, 130, 150];
+  ///
+  /// Past 150% is for a TV: one that reports its panel's pixels as points (a 1080p set gives a
+  /// 1920x1080 screen, a 4K one 3840x2160) leaves 150% drawing icons at phone size across a room.
+  static const steps = [75, 85, 100, 115, 130, 150, 175, 200, 250, 300];
 
   /// The scale in use (1 at 100%), for what measures in the real screen's points.
   static double get factor => AppSettings.uiScale.value / 100;
@@ -59,7 +62,7 @@ class InterfaceScale extends StatelessWidget {
       child: ValueListenableBuilder<int>(
         valueListenable: AppSettings.uiScale,
         builder: (context, percent, _) {
-          final s = (percent / 100).clamp(.5, 2.0);
+          final s = (percent / 100).clamp(.5, 3.0);
           final mq = MediaQuery.of(context);
           final size = mq.size / s;
           return MediaQuery(
