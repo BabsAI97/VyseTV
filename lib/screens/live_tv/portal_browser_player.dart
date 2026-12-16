@@ -8,7 +8,9 @@ import '../../core/accent.dart';
 import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
+import '../../data/live_tv/link_probe.dart';
 import '../../data/live_tv/live_tv.dart';
+import '../../data/live_tv/stream_guard.dart';
 import '../../data/party/party_live.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
@@ -136,6 +138,22 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
   double _volume = 100;
   double _lastVolume = 100;
   String? _error;
+  Duration _pos = Duration.zero;
+
+  // Keeps the channel playing and says why when it can't (stream_guard.dart).
+  late final _guard = LiveStreamGuard(
+    snapshot: () => LiveSnapshot(wantPlaying: mounted && !_stopped && !_sharing && _error == null && (_playing || _buffering), buffering: _buffering, position: _pos),
+    reopen: () => _open(retry: true),
+    setProperty: (k, v) => _player.playerType == 'mpv' ? _player.setProperty(k, v) : Future<void>.value(),
+    measure: () => LinkProbe.run(widget.item.url),
+    onVerdict: (v) {
+      if (!mounted || _stopped) return;
+      showToast(context, Text('${v.headline}. ${v.detail}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.network_check_rounded);
+    },
+    onGiveUp: () {
+      if (mounted && !_stopped) setState(() => _error ??= 'The channel stopped sending video.');
+    },
+  );
 
   @override
   void initState() {
@@ -148,9 +166,13 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
       ..add(_player.streams.buffering.listen((v) {
         if (mounted) setState(() => _buffering = v);
       }))
+      ..add(_player.streams.position.listen((p) => _pos = p))
       ..add(_player.streams.error.listen((e) {
-        if (mounted && !_stopped) setState(() => _error = e.message);
+        if (!mounted || _stopped) return;
+        if (_guard.failed()) return setState(() => _buffering = true);
+        setState(() => _error = e.message);
       }));
+    _guard.start();
     // After the first frame: claiming focus updates the shell's mini player.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_stopped) _open();
@@ -195,6 +217,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
   @override
   void dispose() {
     _hide?.cancel();
+    _guard.dispose();
     for (final s in _subs) {
       s.cancel();
     }
@@ -218,7 +241,8 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
     );
   }
 
-  Future<void> _open() async {
+  Future<void> _open({bool retry = false}) async {
+    if (!retry) _guard.channelChanged();
     AudioFocus.claim(this, _player.pause);
     setState(() {
       _error = null;
@@ -230,6 +254,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
     _poke();
     try {
       await _player.setVolume(_volume);
+      await _guard.prepare();
       await _player.open(Media(widget.item.url));
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) _applyShape();

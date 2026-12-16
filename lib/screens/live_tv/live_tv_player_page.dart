@@ -13,6 +13,8 @@ import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
+import '../../data/live_tv/link_probe.dart';
+import '../../data/live_tv/stream_guard.dart';
 import '../../data/party/party_live.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
@@ -85,10 +87,28 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   double _volume = 100;
   double _lastVolume = 100;
   String? _error;
+  LinkVerdict? _verdict; // what looks wrong when it keeps stalling (stream_guard.dart)
   Future<List<EpgEntry>>? _epg;
   Timer? _hide;
 
   LiveItem get _item => widget.items[_index];
+
+  // Keeps the channel playing and says why when it can't (stream_guard.dart). The buffer and
+  // reconnect settings are mpv's; the others (Media3, webOS, Tizen) size their own.
+  late final _guard = LiveStreamGuard(
+    snapshot: () => LiveSnapshot(wantPlaying: mounted && !_sharing && _error == null && (_playing || _buffering), buffering: _buffering, position: _position.value),
+    reopen: () => _open(retry: true),
+    setProperty: (k, v) => _player.playerType == 'mpv' ? _player.setProperty(k, v) : Future<void>.value(),
+    measure: () => LinkProbe.run(_item.url),
+    onVerdict: (v) {
+      if (!mounted) return;
+      setState(() => _verdict = v);
+      showToast(context, Text('${v.headline}. ${v.detail}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.network_check_rounded);
+    },
+    onGiveUp: () {
+      if (mounted) setState(() => _error ??= 'The channel stopped sending video.');
+    },
+  );
 
   // The picture's shape (the button beside the controls; the film player's Aspect ratio): Fit,
   // Fill or Stretch as last picked on this device, a fixed shape until the player closes.
@@ -166,7 +186,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         if (!_item.live && DateTime.now().difference(_toldDiscord) > const Duration(seconds: 10)) _discord();
       }))
       ..add(_player.streams.duration.listen((d) => _duration.value = d))
-      ..add(_player.streams.error.listen((e) => setState(() => _error = e.message)));
+      ..add(_player.streams.error.listen((e) {
+        // tried again by itself (a growing wait, five times) before the error card comes up
+        if (_guard.failed()) return setState(() => _buffering = true);
+        setState(() => _error = e.message);
+      }));
+    _guard.start();
     LiveFavorites.load();
     // After the first frame: claiming focus updates the shell's mini player.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -197,6 +222,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hide?.cancel();
+    _guard.dispose();
     for (final s in _subs) {
       s.cancel();
     }
@@ -271,10 +297,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     await openRoom(widget.tab ?? nav, theater: true);
   }
 
-  Future<void> _open() async {
+  /// [retry]: the guard is opening the same channel again (its count of tries goes on).
+  Future<void> _open({bool retry = false}) async {
+    if (!retry) _guard.channelChanged();
     AudioFocus.claim(this, _player.pause);
     setState(() {
       _error = null;
+      if (!retry) _verdict = null;
       _buffering = true;
       _epg = _item.epg?.call();
     });
@@ -285,6 +314,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
       final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
+      await _guard.prepare();
       await _player.open(Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null));
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
@@ -621,10 +651,15 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
           const SizedBox(height: 10),
           const Text("This stream isn't playing", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('The source may be offline or busy.', style: TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
+          if (_verdict != null) ...[
+            Text(_verdict!.headline, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: Text(_verdict!.detail, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: VyseDark.textDim))),
+          ] else
+            const Text('The source may be offline or busy.', style: TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
           const SizedBox(height: 14),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            TextButton(onPressed: _open, child: const Text('Retry')),
+            TextButton(onPressed: () => _open(), child: const Text('Retry')),
             if (widget.items.length > 1) TextButton(onPressed: () => _zap(1), child: const Text('Next channel')),
           ]),
         ]),

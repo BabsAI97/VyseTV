@@ -4262,6 +4262,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // a torrent can make the player wait on pieces still arriving: let it wait (2 min)
       // instead of giving up on the stream at 60 s
       await _player.setProperty('network-timeout', _torrent != null ? '120' : '60');
+      // a dropped connection to the server is picked up again where it left off (a few
+      // seconds' wait at most) instead of ending the film; the existing stall rules stay
+      await _player.setProperty('stream-lavf-o', 'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5');
       await _open(pz.Media(_playUrl, headers: src.headers, start: resume));
       return;
     }
