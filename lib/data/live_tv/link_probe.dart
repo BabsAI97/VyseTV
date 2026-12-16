@@ -111,9 +111,9 @@ class LinkProbe {
         }
       }
     } catch (_) {
-      return (null, 1);
+      return (null, 1.0);
     }
-    if (gateway == null) return (null, 1);
+    if (gateway == null) return (null, 1.0);
     final times = await Future.wait([for (var i = 0; i < 5; i++) _connect(gateway, 443, const Duration(milliseconds: 800))]);
     final ok = [for (final t in times) ?t]..sort();
     final loss = 1 - ok.length / times.length;
