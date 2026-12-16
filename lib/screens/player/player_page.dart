@@ -4222,11 +4222,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   String? _leadNote; // "Loading 40% before it starts", under the spinner while "Buffer first" fills
 
-  bool get _is4k {
-    final v = _variant;
-    return v != null && v < _variants.length && RegExp(r'2160|4k|uhd', caseSensitive: false).hasMatch(_variants[v].label);
-  }
-
   /// "Buffer first" (Settings > Playback): on the LG TV's player, which sizes its own buffer
   /// and cannot be asked for more, a film's first minutes are loaded onto the device before it
   /// opens; the TV then reads them from there (data/playback/lead_cache.dart). Waits for that,
