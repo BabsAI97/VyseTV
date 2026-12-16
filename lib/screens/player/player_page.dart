@@ -44,6 +44,7 @@ import '../../data/playback/playback_failure.dart';
 import '../../data/playback/playback_report.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/sources/sources.dart';
+import '../../data/playback/lead_cache.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../mpv/mpv.dart' as pz;
 import '../../mpv/support/relay_log.dart';
@@ -4219,6 +4220,49 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     });
   }
 
+  String? _leadNote; // "Loading 40% before it starts", under the spinner while "Buffer 4K first" fills
+
+  bool get _is4k {
+    final v = _variant;
+    return v != null && v < _variants.length && RegExp(r'2160|4k|uhd', caseSensitive: false).hasMatch(_variants[v].label);
+  }
+
+  /// "Buffer 4K first" (Settings > Playback): on the LG TV's player, which sizes its own buffer
+  /// and cannot be asked for more, a 4K file's first minutes are loaded onto the device before it
+  /// opens; the TV then reads them from there (data/playback/lead_cache.dart). Waits for that,
+  /// but never for long: it gives up on a link that stalls, or after five minutes, and the film
+  /// opens as it would have.
+  Future<void> _bufferFirst(StreamSource src, String url, int seq) async {
+    final mins = AppSettings.bufferFirst.value;
+    if (mins <= 0 || _player.playerType != 'webos' || !_is4k || _userPicked || _torrent != null || _onUsenet) return;
+    final cache = LeadCache.instance;
+    await cache.keepOnly(url);
+    final fill = await cache.start(url, src.headers, bytes: LeadCache.bytesFor(mins));
+    if (fill == null) return;
+    _startTimer?.cancel(); // (the start watch would call a three-minute load a dead link)
+    final clock = Stopwatch()..start();
+    var last = fill.have;
+    var movedAt = clock.elapsed;
+    bool waiting() => mounted && seq == _openSeq && !_userPicked && !fill.ready && fill.failed == null;
+    try {
+      while (waiting() && clock.elapsed < const Duration(minutes: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (fill.have != last) {
+          last = fill.have;
+          movedAt = clock.elapsed;
+        } else if (clock.elapsed - movedAt > const Duration(seconds: 20)) {
+          break; // nothing arrived for 20 s: start it the ordinary way
+        }
+        if (mounted && seq == _openSeq) {
+          setState(() => _leadNote = 'Loading ${(fill.now.fraction * 100).round()}% before it starts');
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _leadNote = null);
+    }
+    if (mounted && seq == _openSeq) _watchStart(src, seq);
+  }
+
   /// Everything plays through the local relay, which sends each host the headers it expects.
   Future<void> _playSource(StreamSource src, {Duration? at}) async {
     AudioFocus.claim(this, _player.pause);
@@ -4265,6 +4309,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // a dropped connection to the server is picked up again where it left off (a few
       // seconds' wait at most) instead of ending the film; the existing stall rules stay
       await _player.setProperty('stream-lavf-o', 'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5');
+      await _bufferFirst(src, _playUrl, seq);
+      if (!mounted || seq != _openSeq) return;
       await _open(pz.Media(_playUrl, headers: src.headers, start: resume));
       return;
     }
@@ -5247,7 +5293,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   Positioned.fill(child: RepaintBoundary(child: _Backdrop(media: widget.media))),
                 // on a phone the middle button turns into the spinner while the controls are up
                 if (_loadingSources || (_buffering && (!phone || !_chromeUp)))
-                  Center(child: RepaintBoundary(child: _Spinner(note: _error ?? _note ?? _loadNote ?? (_torrent != null ? _torrentNote : _searchNote))))
+                  Center(child: RepaintBoundary(child: _Spinner(note: _error ?? _note ?? _leadNote ?? _loadNote ?? (_torrent != null ? _torrentNote : _searchNote))))
                 // the player gave the video up: why, where the spinner was
                 else if (_failureNow case final f? when !(phone && _chromeUp))
                   Center(child: RepaintBoundary(child: PlaybackProblem(title: f.title, why: f.why, hint: f.hint))),

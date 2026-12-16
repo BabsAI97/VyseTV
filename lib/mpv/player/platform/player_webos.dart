@@ -44,6 +44,7 @@ import 'package:flutter/services.dart';
 import '../../models.dart';
 import '../../../core/platform/tv_memory.dart';
 import '../../support/app_logger.dart';
+import '../../../data/playback/lead_cache.dart';
 import '../../support/header_relay.dart';
 import '../../support/subtitle_cues.dart';
 import '../player_base.dart';
@@ -350,10 +351,14 @@ class PlayerWebos extends PlayerBase with VideoRectSupport {
   Future<String> _addressFor(Media media) async {
     final headers = media.headers;
     final uri = Uri.tryParse(media.uri);
-    if (headers == null || headers.isEmpty || uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return media.uri;
+    // (a link with its start already on this device goes through the relay too: it is what
+    // answers from that file, data/playback/lead_cache.dart)
+    final lead = LeadCache.instance.forUrl(media.uri);
+    final led = lead != null && lead.failed == null;
+    if ((!led && (headers == null || headers.isEmpty)) || uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return media.uri;
     // (what the app's own relays hand out is already on this device and wants none)
     if (uri.host == '127.0.0.1' || uri.host == 'localhost') return media.uri;
-    return HeaderRelay.instance.wrap(media.uri, headers);
+    return HeaderRelay.instance.wrap(media.uri, headers ?? const {});
   }
 
   /// What the TV's player is told with an address: which kind of stream, whose window, where

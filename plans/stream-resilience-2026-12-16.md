@@ -60,3 +60,10 @@ when it can't recover, the card says Wi-Fi, internet or source instead of "may b
 **Verification:** mpv accepts the option strings (checked locally with a test file). `flutter
 analyze` / `flutter test` could NOT be run: this Mac only has an ancient Flutter (Dart 2.12);
 the repo needs Flutter 3.47.1 (CI). Run CI on the branch to confirm; no baseline comparison yet.
+
+## Buffer 4K first (added 2026-12-16, Babs asked directly)
+
+**What:** on the LG webOS player (which sizes its own buffer and cannot be told more), a 4K film/episode first loads N minutes (Settings > Playback > Buffer 4K first: Off/1/3/5, default 3) onto the TV via the local relay, then opens; the TV reads that part from disk at device speed. Spinner shows "Loading N% before it starts".
+**How:** `lib/data/playback/lead_cache.dart` (one-connection ranged download to a temp file, capped 2 GiB, 5 MB/s per minute assumed for 4K), `header_relay.dart` answers from the file then the link, `player_webos.dart` routes via the relay when a fill exists, `player_page.dart` `_bufferFirst` (4K label only, not live/torrent/usenet/hand-picked; gives up after 5 min or 20 s of no bytes). Tests: `test/lead_cache_test.dart`.
+**Not built:** next-episode preload (needs the next link, which needs a full source search; LeadCache can fill any URL once that exists). Beware 1-connection providers.
+**Unverified:** nothing compiled or run (no Flutter on this Mac); not tried on the TV (off limits); whether the TV player accepts the relay 206 replies is unknown; TV free storage unknown. Run CI on the branch.

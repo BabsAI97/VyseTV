@@ -7,6 +7,7 @@ import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
 import 'data/discord/discord_presence.dart' show DiscordPresence;
+import 'data/playback/lead_cache.dart';
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/party/alerts.dart' show PartyAlerts;
@@ -64,6 +65,7 @@ void _hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immer
 
 Future<void> main() async {
   VyseBinding.ensureInitialized(); // (Flutter's own, with reduce-motion in the app's hands: core/lean.dart)
+  unawaited(LeadCache.instance.sweep()); // "Buffer 4K first" leftovers from the last run
   // An LG TV older than webOS 24 has no key service for sign-ins and keys: see the class.
   if (LinuxTv.isTv) TvSecrets.install();
   // Apple TV: the plugins Flutter's tool does not register there, and the rest of what an

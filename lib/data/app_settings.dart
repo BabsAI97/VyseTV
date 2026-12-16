@@ -129,6 +129,10 @@ class AppSettings {
   static final autoplayRest = Setting<bool>('play.autoplayRest', true);
   static final autoSubtitles = Setting<bool>('play.autoSubs', true);
   static final seekSeconds = Setting<int>('play.seek', 10);
+
+  /// "Buffer first": minutes of a 4K film loaded onto the device before it starts (0 = off).
+  /// Only on a player that cannot size its own buffer (the LG webOS one): data/playback/lead_cache.dart.
+  static final bufferFirst = Setting<int>('play.bufferFirst', 3);
   // Skip buttons the player doesn't offer (SegmentKind names, comma-separated: intro, recap,
   // preview, credits); that part then just plays
   static final skipButtonsOff = Setting<String>('play.skipOff', '');
@@ -290,7 +294,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames,
-        addons, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, autoSubtitles, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, autoSubtitles, seekSeconds, bufferFirst, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

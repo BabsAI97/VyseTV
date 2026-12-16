@@ -1809,6 +1809,14 @@ class _PlaybackTab extends StatelessWidget {
               below: _Segmented<int>(setting: AppSettings.seekSeconds, options: const [5, 10, 15, 30], label: (v) => '${v}s'),
             ),
           ),
+          ValueListenableBuilder(
+            valueListenable: AppSettings.bufferFirst,
+            builder: (context, m, _) => _Row(
+              title: 'Buffer 4K first',
+              subtitle: m == 0 ? 'Off: 4K starts at once' : 'A 4K film loads $m min onto this device before it starts, so it does not stall (LG TV)',
+              below: _Segmented<int>(setting: AppSettings.bufferFirst, options: const [0, 1, 3, 5], label: (v) => v == 0 ? 'Off' : '$v min'),
+            ),
+          ),
           const _SkipButtons(),
         ],
       ),

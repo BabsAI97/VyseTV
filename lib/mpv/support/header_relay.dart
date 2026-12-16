@@ -16,6 +16,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../data/playback/lead_cache.dart';
 import 'relay_log.dart';
 
 class HeaderRelay {
@@ -131,6 +132,26 @@ class HeaderRelay {
         return;
       }
       final target = found.target;
+      // The start of the film is already on this device ("Buffer first", a preloaded next
+      // episode: data/playback/lead_cache.dart): that part is answered from the file, the rest
+      // from the link.
+      final lead = found.itself ? LeadCache.instance.forUrl(target.uri.toString()) : null;
+      if (lead != null && lead.failed == null) {
+        final served = await LeadCache.instance.cover(req, lead, (from, to) async {
+          final o = await _client.openUrl('GET', found.uri);
+          o.followRedirects = true;
+          o.maxRedirects = 8;
+          target.headers.forEach((name, value) => o.headers.set(name, value));
+          o.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-${to ?? ''}');
+          final r = await o.close();
+          if (r.statusCode != HttpStatus.partialContent) {
+            await r.drain<void>().catchError((Object _) {});
+            throw const HttpException('Connection closed: no range');
+          }
+          return r;
+        });
+        if (served) return;
+      }
       final out = await _client.openUrl(req.method, found.uri);
       out.followRedirects = true;
       out.maxRedirects = 8;
