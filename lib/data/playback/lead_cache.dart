@@ -140,7 +140,10 @@ class LeadCache {
   /// The size to ask for [minutes] ahead.
   static int bytesFor(int minutes) => (minutes * bytesPerMinute).clamp(0, maxBytes).toInt();
 
-  LeadFill? forUrl(String url) => _fills[url];
+  // (the relay holds a link as a parsed Uri, which can spell it differently: the same key for both)
+  static String _key(String url) => Uri.tryParse(url)?.toString() ?? url;
+
+  LeadFill? forUrl(String url) => _fills[_key(url)];
 
   /// Begins filling [url] (or returns the fill it already has). Null when there is nothing to
   /// fill or no place to keep it.
@@ -148,12 +151,13 @@ class LeadCache {
     final uri = Uri.tryParse(url);
     if (bytes <= 0 || uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return null;
     if (uri.host == '127.0.0.1' || uri.host == 'localhost') return null; // already on this device
-    final have = _fills[url];
+    final key = _key(url);
+    final have = _fills[key];
     if (have != null && have.failed == null && !have._cancelled) return have;
     try {
       final d = dir ??= await Directory.systemTemp.createTemp('vyse_lead_');
       final fill = LeadFill._(url, Map.of(headers ?? const {}), bytes.clamp(1, maxBytes).toInt(), File('${d.path}/${++_n}.part'));
-      _fills[url] = fill;
+      _fills[key] = fill;
       unawaited(fill._run(_client));
       return fill;
     } catch (_) {
@@ -164,12 +168,12 @@ class LeadCache {
   /// Lets go of everything but [url] (a film is playing; the one before it is over).
   Future<void> keepOnly(String? url) async {
     for (final k in _fills.keys.toList()) {
-      if (k != url) await drop(k);
+      if (url == null || k != _key(url)) await drop(k);
     }
   }
 
   Future<void> drop(String url) async {
-    final f = _fills.remove(url);
+    final f = _fills.remove(_key(url));
     if (f == null) return;
     f.cancel();
     try {
