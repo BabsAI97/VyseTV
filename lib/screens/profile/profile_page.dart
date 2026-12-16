@@ -1812,8 +1812,8 @@ class _PlaybackTab extends StatelessWidget {
           ValueListenableBuilder(
             valueListenable: AppSettings.bufferFirst,
             builder: (context, m, _) => _Row(
-              title: 'Buffer 4K first',
-              subtitle: m == 0 ? 'Off: 4K starts at once' : 'A 4K film loads $m min onto this device before it starts, so it does not stall (LG TV)',
+              title: 'Buffer first',
+              subtitle: m == 0 ? 'Off: films start at once' : 'A film or episode loads $m min onto this device before it starts, so it does not stall (LG TV)',
               below: _Segmented<int>(setting: AppSettings.bufferFirst, options: const [0, 1, 3, 5], label: (v) => v == 0 ? 'Off' : '$v min'),
             ),
           ),

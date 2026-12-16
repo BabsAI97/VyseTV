@@ -130,7 +130,7 @@ class AppSettings {
   static final autoSubtitles = Setting<bool>('play.autoSubs', true);
   static final seekSeconds = Setting<int>('play.seek', 10);
 
-  /// "Buffer first": minutes of a 4K film loaded onto the device before it starts (0 = off).
+  /// "Buffer first": minutes of a film or episode loaded onto the device before it starts (0 = off).
   /// Only on a player that cannot size its own buffer (the LG webOS one): data/playback/lead_cache.dart.
   static final bufferFirst = Setting<int>('play.bufferFirst', 3);
   // Skip buttons the player doesn't offer (SegmentKind names, comma-separated: intro, recap,

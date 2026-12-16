@@ -4220,21 +4220,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     });
   }
 
-  String? _leadNote; // "Loading 40% before it starts", under the spinner while "Buffer 4K first" fills
+  String? _leadNote; // "Loading 40% before it starts", under the spinner while "Buffer first" fills
 
   bool get _is4k {
     final v = _variant;
     return v != null && v < _variants.length && RegExp(r'2160|4k|uhd', caseSensitive: false).hasMatch(_variants[v].label);
   }
 
-  /// "Buffer 4K first" (Settings > Playback): on the LG TV's player, which sizes its own buffer
-  /// and cannot be asked for more, a 4K file's first minutes are loaded onto the device before it
+  /// "Buffer first" (Settings > Playback): on the LG TV's player, which sizes its own buffer
+  /// and cannot be asked for more, a film's first minutes are loaded onto the device before it
   /// opens; the TV then reads them from there (data/playback/lead_cache.dart). Waits for that,
   /// but never for long: it gives up on a link that stalls, or after five minutes, and the film
   /// opens as it would have.
   Future<void> _bufferFirst(StreamSource src, String url, int seq) async {
     final mins = AppSettings.bufferFirst.value;
-    if (mins <= 0 || _player.playerType != 'webos' || !_is4k || _userPicked || _torrent != null || _onUsenet) return;
+    if (mins <= 0 || _player.playerType != 'webos' || _userPicked || _torrent != null || _onUsenet) return;
     final cache = LeadCache.instance;
     await cache.keepOnly(url);
     final fill = await cache.start(url, src.headers, bytes: LeadCache.bytesFor(mins));
