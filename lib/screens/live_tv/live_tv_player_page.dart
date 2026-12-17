@@ -75,6 +75,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   // On an Android TV: Media3 unless Settings says mpv (PlayerEngine). A channel it can't play
   // is handed to mpv by its plugin.
   late final _player = Player(useExoPlayer: PlayerEngine.forFullScreen);
+
+  /// Opens run one at a time. A highlight that moved on, or Back restoring the
+  /// channel the guide opened on, must not lose to an older open that finishes later.
+  int _tuneGen = 0;
+  Future<void> _tuneTail = Future<void>.value();
+  bool _closed = false;
   final _subs = <StreamSubscription<Object?>>[];
   final _position = ValueNotifier(Duration.zero);
   final _duration = ValueNotifier(Duration.zero);
@@ -223,6 +229,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
 
   @override
   void dispose() {
+    _closed = true;
+    _tuneGen++;
     WidgetsBinding.instance.removeObserver(this);
     _hide?.cancel();
     _guard.dispose();
@@ -301,7 +309,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   }
 
   /// [retry]: the guard is opening the same channel again (its count of tries goes on).
-  Future<void> _open({bool retry = false}) async {
+  ///
+  /// Opens are queued. The guide retunes as the highlight moves, and Back must
+  /// restore the channel from when the guide opened even if a retune is still connecting.
+  Future<void> _open({bool retry = false}) {
+    if (_closed || !mounted) return Future<void>.value();
+    final gen = retry ? _tuneGen : ++_tuneGen;
     if (!retry) _guard.channelChanged();
     AudioFocus.claim(this, _player.pause);
     setState(() {
@@ -312,22 +325,31 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     });
     _tunedAt = DateTime.now();
     _discord();
+    final run = _tuneTail.then((_) => _openAt(gen));
+    _tuneTail = run.catchError((Object _) {});
+    return run;
+  }
+
+  Future<void> _openAt(int gen) async {
+    if (_closed || !mounted || gen != _tuneGen) return;
     try {
       // (Media3 introduces itself to the provider the way mpv does, so a line that plays on one
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
       final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
       await _guard.prepare();
+      if (_closed || !mounted || gen != _tuneGen) return;
       await _player.open(Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null));
       // (said again for each channel: a new file is a new picture to the engines)
-      if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
+      if (_closed || !mounted || gen != _tuneGen) return;
+      unawaited(applyPictureShape(_player, _shape, _box));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (!_closed && mounted && gen == _tuneGen) setState(() => _error = '$e');
     }
   }
 
   void _zap(int dir) {
-    if (widget.items.length < 2) return;
+    if (_guideOpen || widget.items.length < 2) return;
     _index = (_index + dir) % widget.items.length;
     _open();
     _poke();
@@ -360,23 +382,76 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     setState(() {});
   }
 
-  /// Guide opens the full-screen guide over the picture. OK there tunes that channel.
+  /// Guide opens over this picture. The same player moves into the corner and
+  /// retunes to the highlighted row. Back returns to the channel that was on.
+  /// OK keeps whatever that row already tuned.
   ///
   /// Flutter's logical Guide key is Android KEYCODE_GUIDE (172) and the DOM key
   /// "Guide". Rabbit Ears never bound a Guide key. webOS's own code 458 is not
   /// in Flutter's keyboard map, so an LG remote may not arrive as this key.
   Future<void> _openGuide() async {
     if (_guideOpen || widget.items.isEmpty) return;
-    _guideOpen = true;
+    final returnTo = _index;
+    setState(() => _guideOpen = true);
+    unawaited(_fitPicture());
     try {
-      final picked = await openTvGuide(context, items: widget.items, index: _index);
-      if (!mounted || picked == null || picked == _index || picked < 0 || picked >= widget.items.length) return;
-      _index = picked;
-      unawaited(_open());
+      final picked = await openTvGuide(
+        context,
+        items: widget.items,
+        index: _index,
+        fullscreen: _fullscreen,
+        onHighlight: _previewChannel,
+      );
+      if (!mounted) return;
+      if (picked == null) {
+        if (_index != returnTo) {
+          _index = returnTo;
+          unawaited(_open());
+        }
+      } else if (picked >= 0 && picked < widget.items.length && picked != _index) {
+        _index = picked;
+        unawaited(_open());
+      }
       _poke();
     } finally {
-      _guideOpen = false;
+      if (mounted) {
+        setState(() => _guideOpen = false);
+        unawaited(_fitPicture());
+      } else {
+        _guideOpen = false;
+      }
     }
+  }
+
+  /// The guide asks for the row that stayed highlighted. Same channel: leave the stream alone.
+  void _previewChannel(int index) {
+    if (_closed || !mounted || !_guideOpen) return;
+    if (index < 0 || index >= widget.items.length || index == _index) return;
+    _index = index;
+    unawaited(_open());
+  }
+
+  Future<void> _fitPicture() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (_closed || !mounted) return;
+    unawaited(applyPictureShape(_player, _shape, _box));
+  }
+
+  Widget _videoLayer() {
+    final picture = KeyedSubtree(key: _videoBox, child: VyseVideo(player: _player));
+    if (!_guideOpen) return Positioned.fill(child: picture);
+    final size = MediaQuery.sizeOf(context);
+    final top = (_fullscreen ? 0.0 : Layout.windowChrome(context)) + 12;
+    final rect = guidePreviewLayout(size, top: top, channelCol: guideChannelColumn(context)).rect;
+    return Positioned.fromRect(
+      rect: rect,
+      child: Stack(fit: StackFit.expand, children: [
+        picture,
+        if (_buffering && _error == null)
+          const Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))),
+        if (_error != null) const Center(child: Icon(Icons.error_outline_rounded, color: Colors.white, size: 28)),
+      ]),
+    );
   }
 
   void _back() {
@@ -479,12 +554,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                 }
               },
               child: Stack(children: [
-                Positioned.fill(child: KeyedSubtree(key: _videoBox, child: VyseVideo(player: _player))),
-                if (_buffering && _error == null)
+                _videoLayer(),
+                if (!_guideOpen && _buffering && _error == null)
                   Center(child: SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent))),
-                if (_error != null) Center(child: _errorCard()),
-                // Top: back, title, LIVE.
-                _fade(
+                if (!_guideOpen && _error != null) Center(child: _errorCard()),
+                // Top: back, title, LIVE. Hidden while the guide is open so the
+                // controls do not paint over the corner picture.
+                if (!_guideOpen) _fade(
                   Align(
                     alignment: Alignment.topCenter,
                     child: Container(
@@ -569,7 +645,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   ),
                 ),
                 // Bottom: EPG / seek, transport, volume, fullscreen.
-                _fade(
+                if (!_guideOpen) _fade(
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
@@ -643,7 +719,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   ),
                 ),
                 // Channel list for zapping.
-                AnimatedPositioned(
+                if (!_guideOpen) AnimatedPositioned(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
                   top: top + 70,

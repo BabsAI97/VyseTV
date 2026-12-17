@@ -25,21 +25,78 @@ import '../../widgets/section_chrome.dart';
 ///
 /// Opened on the remote's Guide key. OK tunes the highlighted channel (the
 /// route pops with its index). Back, or Guide again, closes it.
-Future<int?> openTvGuide(BuildContext context, {required List<LiveItem> items, required int index}) {
+///
+/// The route is see-through and does not fade. An LG set has one video
+/// decoder, so the picture is the player underneath, moved into [guidePreviewLayout]'s
+/// box. A fade would put that box under an opacity layer and hide the picture.
+/// [onHighlight] fires when the highlighted row settles (see [_previewWait]).
+Future<int?> openTvGuide(
+  BuildContext context, {
+  required List<LiveItem> items,
+  required int index,
+  bool fullscreen = false,
+  ValueChanged<int>? onHighlight,
+}) {
   return Navigator.of(context, rootNavigator: true).push<int>(PageRouteBuilder(
-    opaque: true,
-    transitionDuration: const Duration(milliseconds: 220),
-    reverseTransitionDuration: const Duration(milliseconds: 180),
-    pageBuilder: (_, _, _) => TvGuidePage(items: items, index: index),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+    opaque: false,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => TvGuidePage(items: items, index: index, fullscreen: fullscreen, onHighlight: onHighlight),
+    transitionsBuilder: (_, _, _, child) => child,
   ));
 }
 
+/// Width of the channel-name column. The player uses the same number so its
+/// picture and the gap in this screen land on the same pixels.
+double guideChannelColumn(BuildContext context) => Layout.isPhone(context) ? 128 : 196;
+
+/// Where the live picture sits, in the same coordinates as the full-screen player.
+class GuidePreviewLayout {
+  const GuidePreviewLayout({required this.rect, required this.beside});
+
+  final Rect rect;
+
+  /// The grid sits beside the picture. When false, the picture covers the corner.
+  final bool beside;
+}
+
+GuidePreviewLayout guidePreviewLayout(Size screen, {required double top, required double channelCol}) {
+  const pad = 16.0;
+  const gap = 12.0;
+  const slotW = 168.0;
+  final minGrid = channelCol + slotW * 3;
+  var width = math.min(480.0, screen.width * 0.32);
+  final maxBeside = screen.width - pad * 2 - gap - minGrid;
+  final beside = maxBeside >= 220 && width >= 220;
+  if (beside) {
+    if (width > maxBeside) width = maxBeside;
+  } else {
+    width = math.min(320.0, math.max(160.0, screen.width * 0.42));
+  }
+  if (width > screen.width - pad * 2) width = math.max(80.0, screen.width - pad * 2);
+  var height = width * 9 / 16;
+  // Leave the detail strip and the channel name under the picture.
+  final maxH = math.max(96.0, math.min(screen.height * 0.34, screen.height - top - 260));
+  if (height > maxH) {
+    height = maxH;
+    width = height * 16 / 9;
+  }
+  var left = screen.width - pad - width;
+  if (left < pad) {
+    left = pad;
+    width = math.max(80.0, screen.width - pad * 2);
+    height = width * 9 / 16;
+  }
+  return GuidePreviewLayout(rect: Rect.fromLTWH(left, top, width, height), beside: beside && left > pad);
+}
+
 class TvGuidePage extends StatefulWidget {
-  const TvGuidePage({super.key, required this.items, required this.index});
+  const TvGuidePage({super.key, required this.items, required this.index, this.fullscreen = false, this.onHighlight});
 
   final List<LiveItem> items;
   final int index;
+  final bool fullscreen;
+  final ValueChanged<int>? onHighlight;
 
   @override
   State<TvGuidePage> createState() => _TvGuidePageState();
@@ -65,6 +122,11 @@ class _TvGuidePageState extends State<TvGuidePage> {
   int _inflight = 0;
   int _gen = 0;
 
+  /// Fast arrow repeats must not open a stream per row. The picture follows
+  /// the row that stays highlighted.
+  static const _previewWait = Duration(milliseconds: 500);
+  Timer? _previewTimer;
+
   @override
   void initState() {
     super.initState();
@@ -77,11 +139,41 @@ class _TvGuidePageState extends State<TvGuidePage> {
   @override
   void dispose() {
     _gen++;
+    _previewTimer?.cancel();
     liveGuide.clock.removeListener(_tick);
     liveGuide.removeWatcher();
     _scroll.dispose();
     super.dispose();
   }
+
+  void _cancelPreview() {
+    _previewTimer?.cancel();
+    _previewTimer = null;
+  }
+
+  void _schedulePreview() {
+    final tell = widget.onHighlight;
+    if (tell == null) return;
+    _cancelPreview();
+    final index = _channel;
+    _previewTimer = Timer(_previewWait, () {
+      if (!mounted) return;
+      tell(index);
+    });
+  }
+
+  void _close([int? result]) {
+    _cancelPreview();
+    Navigator.of(context).pop(result);
+  }
+
+  double _col(BuildContext context) => guideChannelColumn(context);
+
+  GuidePreviewLayout _layoutOf(BuildContext context) => guidePreviewLayout(
+        MediaQuery.sizeOf(context),
+        top: (widget.fullscreen ? 0.0 : Layout.windowChrome(context)) + 12,
+        channelCol: _col(context),
+      );
 
   void _tick() {
     if (mounted) setState(() {});
@@ -97,11 +189,12 @@ class _TvGuidePageState extends State<TvGuidePage> {
     return t;
   }
 
-  double _col(BuildContext context) => Layout.isPhone(context) ? 128 : 196;
-
   int _slotsFor(BuildContext context) {
-    final room = MediaQuery.sizeOf(context).width - _col(context) - 32;
-    return math.max(3, (room / _slotW).floor());
+    final size = MediaQuery.sizeOf(context);
+    final layout = _layoutOf(context);
+    final grid = layout.beside ? size.width - 32 - 12 - layout.rect.width : size.width - 32;
+    final room = grid - _col(context);
+    return math.max(2, (room / _slotW).floor());
   }
 
   void _askAround(int index) {
@@ -197,6 +290,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
     setState(() => _channel = next);
     _askAround(next);
     _reveal();
+    _schedulePreview();
   }
 
   void _stepProgramme(int dir) {
@@ -242,10 +336,13 @@ class _TvGuidePageState extends State<TvGuidePage> {
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (ModalRoute.of(context)?.isCurrent != true) return KeyEventResult.ignored;
-    if (event.logicalKey.isBackKey) return handleBackKeyNavigation(context, event);
+    if (event.logicalKey.isBackKey) {
+      _cancelPreview();
+      return handleBackKeyNavigation(context, event);
+    }
     final guideKey = event.logicalKey == LogicalKeyboardKey.guide || event.physicalKey == PhysicalKeyboardKey.programGuide;
     if (guideKey) {
-      if (event is KeyDownEvent) Navigator.of(context).pop();
+      if (event is KeyDownEvent) _close();
       return KeyEventResult.handled;
     }
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
@@ -267,7 +364,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
       return KeyEventResult.handled;
     }
     if (key.isSelectKey) {
-      if (event is KeyDownEvent && widget.items.isNotEmpty) Navigator.of(context).pop(_channel);
+      if (event is KeyDownEvent && widget.items.isNotEmpty) _close(_channel);
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -277,33 +374,87 @@ class _TvGuidePageState extends State<TvGuidePage> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final col = _col(context);
+    final layout = _layoutOf(context);
     final slots = _slotsFor(context);
-    final top = Layout.windowChrome(context);
     final focused = _focused();
+    final bottom = 12.0 + MediaQuery.paddingOf(context).bottom;
+    final grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _header(now),
+      const SizedBox(height: 10),
+      _ruler(col, slots),
+      const SizedBox(height: 4),
+      Expanded(child: _body(col, slots, now, focused)),
+    ]);
     return Scaffold(
-      backgroundColor: VyseColors.bg,
+      // Transparent where the picture is. The player route underneath punches
+      // the video hole in that same rect. Painting a colour there would cover it.
+      backgroundColor: Colors.transparent,
       body: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, top + 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _header(now),
-            const SizedBox(height: 10),
-            _ruler(col, slots),
-            const SizedBox(height: 4),
-            Expanded(child: _body(col, slots, now, focused)),
-            const SizedBox(height: 8),
-            _detail(focused, now),
-          ]),
-        ),
+        child: Stack(fit: StackFit.expand, children: [
+          Positioned.fill(child: CustomPaint(painter: _GuideBackdrop(hole: layout.rect), child: const SizedBox.expand())),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, layout.rect.top, 16, bottom),
+            child: layout.beside
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(child: grid),
+                        const SizedBox(width: 12),
+                        _previewGutter(layout),
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                    _detail(focused, now),
+                  ])
+                : ClipPath(
+                    clipBehavior: Clip.hardEdge,
+                    clipper: _ExcludeHole(_holeInPadding(layout.rect)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(child: grid),
+                      const SizedBox(height: 8),
+                      _detail(focused, now),
+                    ]),
+                  ),
+          ),
+        ]),
       ),
+    );
+  }
+
+  /// The picture's rect in the padded column's coordinates, for the clip that
+  /// keeps a narrow layout from painting over it.
+  Rect _holeInPadding(Rect hole) => hole.shift(Offset(-16, -hole.top));
+
+  Widget _previewGutter(GuidePreviewLayout layout) {
+    final item = widget.items.isEmpty ? null : widget.items[_channel];
+    return SizedBox(
+      width: layout.rect.width,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(height: layout.rect.height),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(
+                item?.title ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: VyseColors.text, height: 1.2),
+              ),
+              const SizedBox(height: 2),
+              Text('Live', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 
   Widget _header(DateTime now) => Row(children: [
         GestureDetector(
-          onTap: () => Navigator.of(context).maybePop(),
+          onTap: () => _close(),
           child: Icon(Icons.arrow_back_rounded, color: VyseColors.text, size: 26),
         ),
         const SizedBox(width: 12),
@@ -515,4 +666,46 @@ class _TvGuidePageState extends State<TvGuidePage> {
     final t = e.description.trim();
     return t.isEmpty || looksLikeId(t) ? '' : t;
   }
+}
+
+/// Guide colour with the picture's rect left unpainted, plus a frame just outside it.
+class _GuideBackdrop extends CustomPainter {
+  const _GuideBackdrop({required this.hole});
+
+  final Rect hole;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRect(hole);
+    canvas.drawPath(path, Paint()..color = VyseColors.bg);
+    canvas.drawRect(
+      hole.inflate(2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = VyseColors.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GuideBackdrop old) => old.hole != hole;
+}
+
+/// Keeps the grid off the picture when the two overlap.
+class _ExcludeHole extends CustomClipper<Path> {
+  const _ExcludeHole(this.hole);
+
+  final Rect hole;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(Offset.zero & size)
+    ..addRect(hole);
+
+  @override
+  bool shouldReclip(_ExcludeHole old) => old.hole != hole;
 }
