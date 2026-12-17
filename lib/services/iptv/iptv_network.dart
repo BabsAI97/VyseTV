@@ -430,7 +430,6 @@ class IptvAliveChecker {
   }
 
   static Future<bool> _isAlive(String url) async {
-    final client = http.Client();
     try {
       final req = http.Request('GET', Uri.parse(url))
         ..followRedirects = true
@@ -438,7 +437,7 @@ class IptvAliveChecker {
         ..headers['Accept'] = '*/*'
         ..headers['Connection'] = 'keep-alive'
         ..headers['Range'] = 'bytes=0-${_maxBytes - 1}';
-      final resp = await client.send(req).timeout(_timeout);
+      final resp = await _client.send(req).timeout(_timeout);
       final code = resp.statusCode;
       if (code != 206 && (code < 200 || code >= 300)) return false;
       final ct = (resp.headers['content-type'] ?? '').toLowerCase();
@@ -496,10 +495,7 @@ class IptvAliveChecker {
       return false;
     } catch (_) {
       return false;
-    } finally {
-      client.close();
     }
-  }
 
   static bool _isDeadContentType(String ct) =>
       ct.contains('text/html') ||
@@ -574,6 +570,11 @@ class IptvScraper {
     'paste.sh', 'pastebin.com', 'justpaste.it', 'controlc.com',
     'pastes.dev', 'text.is', 'rentry.co',
   ];
+
+  /// Shared client reused across every _isAlive check so connections pool and
+  /// the keep-alive header actually matters, instead of building and tearing
+  /// down a fresh socket per stream (24 concurrent workers at a time).
+  static final http.Client _client = http.Client();
 
   static final _b64 = RegExp(r'aHR0c[a-zA-Z0-9+/=]{10,}');
   static final _rawPaste = RegExp(
