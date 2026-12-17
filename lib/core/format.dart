@@ -20,18 +20,12 @@ String fmtCompact(int n) => n >= 1000000
 String fmtMoney(int n) => '\$${fmtCompact(n)}';
 
 /// 40,002
-String fmtThousands(int n) {
-  final s = n.toString();
-  final b = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
+String fmtThousands(int n) => n.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m.group(1)},');
 
 /// Whether [text] is an id rather than words: hexadecimal digits (and dashes) with a number in
 /// them, like `e9ec1f9a6` or a UUID. Some IPTV portals put one where a programme's title or a
 /// channel's category goes (a Samsung tester saw `e9ec1f9a6` under every channel), and it is
 /// left out wherever such a line is shown.
-bool looksLikeId(String text) => RegExp(r'^(?=.*\d)[0-9a-f-]{6,64}$', caseSensitive: false).hasMatch(text.trim());
+final _idRe = RegExp(r'^(?=.*\d)[0-9a-f-]{6,64}$', caseSensitive: false);
+bool looksLikeId(String text) => _idRe.hasMatch(text.trim());

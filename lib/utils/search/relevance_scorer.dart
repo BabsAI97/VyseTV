@@ -1,5 +1,9 @@
 /// Advanced relevance scoring utility for search results.
 class RelevanceScorer {
+  static final _punctRe = RegExp(r'[^\w\s]');
+  static final _spaceRe = RegExp(r'\s+');
+  static final _articleRe = RegExp(r'^(?:the|a|an)\s+', caseSensitive: false);
+
   /// Calculate a numeric relevance score for a [title] given a search [query].
   /// Higher score means higher relevance.
   static double score({required String title, required String query}) {
@@ -29,8 +33,8 @@ class RelevanceScorer {
     }
 
     // 4. Word Token Matching
-    final queryTokens = cleanQuery.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
-    final titleTokens = cleanTitle.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
+    final queryTokens = cleanQuery.split(_spaceRe).where((t) => t.isNotEmpty).toList();
+    final titleTokens = cleanTitle.split(_spaceRe).where((t) => t.isNotEmpty).toSet();
 
     if (queryTokens.isNotEmpty) {
       int matchedCount = 0;
@@ -64,15 +68,8 @@ class RelevanceScorer {
     return totalScore;
   }
 
-  static String _stripArticles(String s) {
-    return s.replaceAll(RegExp(r'^(?:the|a|an)\s+', caseSensitive: false), '').trim();
-  }
+  static String _stripArticles(String s) => s.replaceAll(_articleRe, '').trim();
 
-  static String _normalize(String input) {
-    return input
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^\w\s]'), '') // Remove punctuation
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-  }
+  static String _normalize(String input) =>
+      input.toLowerCase().replaceAll(_punctRe, '').replaceAll(_spaceRe, ' ').trim();
 }

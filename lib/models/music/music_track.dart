@@ -1,4 +1,19 @@
 class MusicTrack {
+  static String? _bestUrl(Map<String, dynamic> json, List<String> keys) {
+    for (final k in keys) {
+      final v = json[k]?.toString();
+      if (v != null && v.isNotEmpty) {
+        return v.startsWith('http://') ? v.replaceFirst('http://', 'https://') : v;
+      }
+    }
+    return null;
+  }
+
+  static const _coverKeys = ['cover_xl', 'cover_big', 'cover_medium', 'cover_small', 'cover', 'coverUrl'];
+  static const _pictureKeys = ['picture_xl', 'picture_big', 'picture_medium', 'picture_small', 'picture', 'coverUrl'];
+
+  static int? _toInt(dynamic v) => v == null ? null : int.tryParse(v.toString());
+
   final String id;
   final String title;
   final String artist;
@@ -33,22 +48,6 @@ class MusicTrack {
         ? json['artist'] as Map<String, dynamic>
         : {};
 
-    String cover = albumData['cover_xl']?.toString() ??
-        albumData['cover_big']?.toString() ??
-        albumData['cover_medium']?.toString() ??
-        albumData['cover_small']?.toString() ??
-        json['cover_xl']?.toString() ??
-        json['cover_big']?.toString() ??
-        json['cover_medium']?.toString() ??
-        json['cover_small']?.toString() ??
-        json['cover']?.toString() ??
-        json['coverUrl']?.toString() ??
-        '';
-
-    if (cover.startsWith('http://')) {
-      cover = cover.replaceFirst('http://', 'https://');
-    }
-
     final explicitVal = json['explicit_lyrics'] ?? json['explicit'];
 
     return MusicTrack(
@@ -68,20 +67,11 @@ class MusicTrack {
       albumId: albumData['id']?.toString() ??
           json['albumId']?.toString() ??
           '',
-      coverUrl: cover,
-      durationSeconds: int.tryParse(
-            json['duration']?.toString() ??
-                json['durationSeconds']?.toString() ??
-                '',
-          ) ??
-          0,
+      coverUrl: _bestUrl(albumData, _coverKeys) ?? _bestUrl(json, _coverKeys) ?? '',
+      durationSeconds: _toInt(json['duration'] ?? json['durationSeconds']) ?? 0,
       explicit: explicitVal == true || explicitVal == 1,
       previewUrl: json['preview']?.toString() ?? json['previewUrl']?.toString(),
-      trackNumber: int.tryParse(
-        json['track_position']?.toString() ??
-            json['trackNumber']?.toString() ??
-            '',
-      ),
+      trackNumber: _toInt(json['track_position'] ?? json['trackNumber']),
     );
   }
 
@@ -151,34 +141,12 @@ class MusicArtist {
   });
 
   factory MusicArtist.fromJson(Map<String, dynamic> json) {
-    String pic = json['picture_xl']?.toString() ??
-        json['picture_big']?.toString() ??
-        json['picture_medium']?.toString() ??
-        json['picture_small']?.toString() ??
-        json['picture']?.toString() ??
-        json['pictureUrl']?.toString() ??
-        '';
-    if (pic.startsWith('http://')) {
-      pic = pic.replaceFirst('http://', 'https://');
-    }
     return MusicArtist(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Artist',
-      pictureUrl: pic,
-      fanCount: int.tryParse(
-            json['nb_fan']?.toString() ??
-                json['nbFan']?.toString() ??
-                json['fanCount']?.toString() ??
-                '',
-          ) ??
-          0,
-      albumCount: int.tryParse(
-            json['nb_album']?.toString() ??
-                json['nbAlbum']?.toString() ??
-                json['albumCount']?.toString() ??
-                '',
-          ) ??
-          0,
+      pictureUrl: _bestUrl(json, _pictureKeys) ?? '',
+      fanCount: _toInt(json['nb_fan'] ?? json['nbFan'] ?? json['fanCount']) ?? 0,
+      albumCount: _toInt(json['nb_album'] ?? json['nbAlbum'] ?? json['albumCount']) ?? 0,
     );
   }
 
@@ -216,17 +184,6 @@ class MusicAlbum {
     final artistData = json['artist'] is Map<String, dynamic>
         ? json['artist'] as Map<String, dynamic>
         : {};
-    String cover = json['cover_xl']?.toString() ??
-        json['cover_big']?.toString() ??
-        json['cover_medium']?.toString() ??
-        json['cover_small']?.toString() ??
-        json['cover']?.toString() ??
-        json['coverUrl']?.toString() ??
-        '';
-    if (cover.startsWith('http://')) {
-      cover = cover.replaceFirst('http://', 'https://');
-    }
-
     List<MusicTrack> parsedTracks = [];
     final tracksObj = json['tracks'];
     if (tracksObj is Map<String, dynamic> && tracksObj['data'] is List) {
@@ -250,16 +207,11 @@ class MusicAlbum {
       artistId: artistData['id']?.toString() ??
           json['artistId']?.toString() ??
           '',
-      coverUrl: cover,
+      coverUrl: _bestUrl(json, _coverKeys) ?? '',
       releaseDate: json['release_date']?.toString() ??
           json['releaseDate']?.toString() ??
           '',
-      trackCount: int.tryParse(
-            json['nb_tracks']?.toString() ??
-                json['nbTracks']?.toString() ??
-                json['trackCount']?.toString() ??
-                '',
-          ) ??
+      trackCount: _toInt(json['nb_tracks'] ?? json['nbTracks'] ?? json['trackCount']) ??
           parsedTracks.length,
       tracks: parsedTracks,
     );
@@ -303,17 +255,6 @@ class MusicPlaylist {
             ? json['user'] as Map<String, dynamic>
             : {});
 
-    String cover = json['picture_xl']?.toString() ??
-        json['picture_big']?.toString() ??
-        json['picture_medium']?.toString() ??
-        json['picture_small']?.toString() ??
-        json['picture']?.toString() ??
-        json['coverUrl']?.toString() ??
-        '';
-    if (cover.startsWith('http://')) {
-      cover = cover.replaceFirst('http://', 'https://');
-    }
-
     List<MusicTrack> parsedTracks = [];
     final tracksObj = json['tracks'];
     if (tracksObj is Map<String, dynamic> && tracksObj['data'] is List) {
@@ -332,13 +273,8 @@ class MusicPlaylist {
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Playlist',
       description: json['description']?.toString() ?? '',
-      coverUrl: cover,
-      trackCount: int.tryParse(
-            json['nb_tracks']?.toString() ??
-                json['nbTracks']?.toString() ??
-                json['trackCount']?.toString() ??
-                '',
-          ) ??
+      coverUrl: _bestUrl(json, _pictureKeys) ?? '',
+      trackCount: _toInt(json['nb_tracks'] ?? json['nbTracks'] ?? json['trackCount']) ??
           parsedTracks.length,
       creatorName: creatorData['name']?.toString() ??
           json['creatorName']?.toString() ??

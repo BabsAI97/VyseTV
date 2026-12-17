@@ -1,4 +1,7 @@
 class MangaChapter {
+  static final _chapterNumRe = RegExp(r'Chapter\s+([\d.]+)', caseSensitive: false);
+  static final _chapterNameRe = RegExp(r'Chapter\s+[\d.]+\s*[-:]\s*(.+)', caseSensitive: false);
+
   final String id;
   final double? number;
   final String? name;
@@ -33,12 +36,12 @@ class MangaChapter {
     double? number;
     String? name;
 
-    final numMatch = RegExp(r'Chapter\s+([\d.]+)', caseSensitive: false).firstMatch(rawName);
+    final numMatch = _chapterNumRe.firstMatch(rawName);
     if (numMatch != null) {
       number = double.tryParse(numMatch.group(1)!);
     }
 
-    final nameMatch = RegExp(r'Chapter\s+[\d.]+\s*[-:]\s*(.+)', caseSensitive: false).firstMatch(rawName);
+    final nameMatch = _chapterNameRe.firstMatch(rawName);
     if (nameMatch != null) {
       name = nameMatch.group(1)!.trim();
       if (name.isEmpty) name = null;

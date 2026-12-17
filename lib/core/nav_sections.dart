@@ -40,7 +40,10 @@ const navItems = [
   NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
 ];
 
-NavItem navItem(String id) => navItems.firstWhere((s) => s.id == id, orElse: () => navItems.first);
+NavItem navItem(String id) => _byId[id] ?? navItems.first;
+
+/// Every section, keyed by id: O(1) lookup for [navItem].
+final Map<String, NavItem> _byId = {for (final s in navItems) s.id: s};
 
 /// Settings → Appearance → Navigation: your order for the navbar, and the sections you hid.
 /// Saved as ids, so a section keeps its place and its switch when a later version adds, removes
