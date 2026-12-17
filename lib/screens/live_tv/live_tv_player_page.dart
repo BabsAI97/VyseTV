@@ -556,6 +556,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             size: 40,
                             onTap: () => setState(() => _list = !_list),
                           ),
+                          const SizedBox(width: 10),
+                          GlassIconButton(
+                            icon: Icons.grid_view_rounded,
+                            label: 'Guide',
+                            size: 40,
+                            onTap: _openGuide,
+                          ),
                         ],
                       ])),
                     ),

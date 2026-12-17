@@ -22,6 +22,7 @@ class NavItem {
 
 /// Every section, in the default order.
 const navItems = [
+  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   NavItem('home', 'Home', Icons.home_outlined, Icons.home_rounded),
   NavItem('discover', 'Discover', Icons.explore_outlined, Icons.explore_rounded),
   NavItem('search', 'Search', Icons.search_rounded, Icons.search_rounded),
@@ -37,7 +38,6 @@ const navItems = [
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
   NavItem('music', 'Music', Icons.music_note_outlined, Icons.music_note_rounded),
   NavItem('audiobooks', 'Audiobooks', Icons.headphones_outlined, Icons.headphones_rounded),
-  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
 ];
 
 NavItem navItem(String id) => _byId[id] ?? navItems.first;
