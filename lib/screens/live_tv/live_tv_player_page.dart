@@ -32,6 +32,7 @@ import '../player/picture_shape_button.dart';
 import '../player/volume_slider.dart';
 import '../party/rooms_view.dart' show openRoom;
 import '../shell/shell.dart' show WindowBar;
+import 'guide_screen.dart';
 
 Future<void> openLivePlayer(BuildContext context, List<LiveItem> items, int index) {
   final tab = Navigator.of(context); // the room opens here, beside the rail
@@ -44,7 +45,8 @@ Future<void> openLivePlayer(BuildContext context, List<LiveItem> items, int inde
 }
 
 /// Full-screen video. Controls fade after a few idle seconds. Space plays / pauses, ↑ ↓ change
-/// channel, F toggles full screen, M mutes, C shows the channel list, Esc leaves.
+/// channel, F toggles full screen, M mutes, C shows the channel list, Guide opens the guide,
+/// Esc leaves.
 ///
 /// With a D-pad it has the film player's two states (see DpadPicture). The picture in charge:
 /// Up and Down change channel as always (and a remote's channel keys do too), OK brings the
@@ -84,6 +86,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   bool _list = false;
   bool _fullscreen = false;
   bool _sharing = false;
+  bool _guideOpen = false;
   double _volume = 100;
   double _lastVolume = 100;
   String? _error;
@@ -357,6 +360,25 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     setState(() {});
   }
 
+  /// Guide opens the full-screen guide over the picture. OK there tunes that channel.
+  ///
+  /// Flutter's logical Guide key is Android KEYCODE_GUIDE (172) and the DOM key
+  /// "Guide". Rabbit Ears never bound a Guide key. webOS's own code 458 is not
+  /// in Flutter's keyboard map, so an LG remote may not arrive as this key.
+  Future<void> _openGuide() async {
+    if (_guideOpen || widget.items.isEmpty) return;
+    _guideOpen = true;
+    try {
+      final picked = await openTvGuide(context, items: widget.items, index: _index);
+      if (!mounted || picked == null || picked == _index || picked < 0 || picked >= widget.items.length) return;
+      _index = picked;
+      unawaited(_open());
+      _poke();
+    } finally {
+      _guideOpen = false;
+    }
+  }
+
   void _back() {
     if (_fullscreen) {
       _toggleFullscreen();
@@ -408,6 +430,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         // a remote's own keys, wherever focus is
         const SingleActivator(LogicalKeyboardKey.channelUp, includeRepeats: false): () => _zap(1),
         const SingleActivator(LogicalKeyboardKey.channelDown, includeRepeats: false): () => _zap(-1),
+        const SingleActivator(LogicalKeyboardKey.guide, includeRepeats: false): _openGuide,
         const SingleActivator(LogicalKeyboardKey.mediaTrackPrevious, includeRepeats: false): () => _zap(-1),
         const SingleActivator(LogicalKeyboardKey.mediaTrackNext, includeRepeats: false): () => _zap(1),
         const SingleActivator(LogicalKeyboardKey.mediaPlayPause, includeRepeats: false): _toggle,
