@@ -12,6 +12,7 @@ import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
+import '../../services/iptv/m3u_parser.dart';
 import '../../services/iptv/iptv_network.dart' show CatalogSource;
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart';
@@ -568,7 +569,7 @@ class _FavoriteRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(channel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              Text(displayChannelName(channel.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
               if (channel.from != null && channel.from!.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(channel.from!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),

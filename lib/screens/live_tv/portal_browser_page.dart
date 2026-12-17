@@ -18,6 +18,7 @@ import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../services/iptv/iptv_controller.dart';
+import '../../services/iptv/m3u_parser.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/input_mode_tracker.dart';
 import '../../widgets/common.dart';
@@ -1656,7 +1657,7 @@ class _ChannelRowState extends State<_ChannelRow> {
                     const SizedBox(width: 6),
                   ],
                   Expanded(
-                    child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.25)),
+                    child: Text(displayChannelName(s.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.25)),
                   ),
                 ]),
                 const SizedBox(height: 3),
@@ -1836,7 +1837,7 @@ class _ChannelDetailsState extends State<_ChannelDetails> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(s.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.2)),
+                Text(displayChannelName(s.name), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.2)),
                 if (sub.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),

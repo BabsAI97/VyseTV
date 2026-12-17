@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/iptv_controller.dart';
+import '../../services/iptv/m3u_parser.dart';
 import 'live_favorites.dart';
 import 'live_guide.dart';
 import 'portal_names.dart';
@@ -52,8 +53,8 @@ class LiveItem {
   final Future<List<EpgEntry>> Function()? epg;
 
   factory LiveItem.hit(ChannelHit h, {String? channelName}) => LiveItem(
-        title: channelName ?? h.stream.name,
-        subtitle: [portalLabel(h.portal), if (channelName != null) h.stream.name].join('  ·  '),
+        title: displayChannelName(channelName ?? h.stream.name),
+        subtitle: [portalLabel(h.portal), if (channelName != null) displayChannelName(h.stream.name)].join('  ·  '),
         logo: h.stream.icon,
         url: h.streamUrl,
         epg: () => iptv.epgForHit(h),
@@ -61,7 +62,7 @@ class LiveItem {
       );
 
   factory LiveItem.m3u(M3uChannel c, {String? playlist, Future<List<EpgEntry>> Function()? epg}) => LiveItem(
-        title: c.name,
+        title: displayChannelName(c.name),
         epg: epg,
         subtitle: [?playlist, if (c.group.isNotEmpty) c.group].join('  ·  '),
         logo: c.logo,
@@ -70,10 +71,10 @@ class LiveItem {
       );
 
   /// A favorite, from Live TV > Favorites: played by its saved address.
-  factory LiveItem.favorite(FavoriteChannel c) => LiveItem(title: c.title, subtitle: c.from, logo: c.logo, url: c.url, favoriteKey: c.key);
+  factory LiveItem.favorite(FavoriteChannel c) => LiveItem(title: displayChannelName(c.title), subtitle: c.from, logo: c.logo, url: c.url, favoriteKey: c.key);
 
   factory LiveItem.stream(VerifiedPortal p, IptvStream s, IptvSection section) => LiveItem(
-        title: s.name,
+        title: displayChannelName(s.name),
         subtitle: portalLabel(p),
         logo: s.icon,
         url: xtreamUrl(p, s, section),
@@ -84,7 +85,7 @@ class LiveItem {
 
   factory LiveItem.episode(VerifiedPortal p, IptvStream series, IptvEpisode e) => LiveItem(
         title: e.title.isNotEmpty ? e.title : 'Episode ${e.episode}',
-        subtitle: '${series.name}  ·  S${e.season} E${e.episode}',
+        subtitle: '${displayChannelName(series.name)}  ·  S${e.season} E${e.episode}',
         logo: e.image.isNotEmpty ? e.image : series.icon,
         url: '${_base(p)}/series/${p.portal.username}/${p.portal.password}/${e.id}.${e.containerExt.isEmpty ? 'mp4' : e.containerExt}',
         live: false,

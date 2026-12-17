@@ -14,6 +14,7 @@ import '../../data/live_tv/sports_schedule.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
+import '../../services/iptv/m3u_parser.dart';
 import '../../widgets/common.dart';
 import 'live_tv_widgets.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -324,7 +325,7 @@ class _HitRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hit.stream.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                Text(displayChannelName(hit.stream.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(portalLabel(hit.portal),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
@@ -388,7 +389,7 @@ class _SeriesPageState extends State<SeriesPage> {
           void play(IptvEpisode e) => openIptvVideo(
             context,
             IptvPlayback.series(
-              show: widget.series.name,
+              show: displayChannelName(widget.series.name),
               all: [for (final x in all) iptvEpisode(widget.portal, widget.series, x)],
               start: iptvEpisode(widget.portal, widget.series, e),
               portal: portalLabel(widget.portal),
@@ -397,7 +398,7 @@ class _SeriesPageState extends State<SeriesPage> {
           );
           return _LivePage(
             scroll: _scroll,
-            title: widget.series.name,
+            title: displayChannelName(widget.series.name),
             subtitle: all.isEmpty ? widget.portal.name : '${seasons.length} seasons  ·  ${all.length} episodes',
             slivers: [
               if (seasons.length > 1)
