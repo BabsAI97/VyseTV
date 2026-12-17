@@ -22,8 +22,8 @@ class NavItem {
 
 /// Every section, in the default order.
 const navItems = [
-  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   NavItem('home', 'Home', Icons.home_outlined, Icons.home_rounded),
+  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
   NavItem('discover', 'Discover', Icons.explore_outlined, Icons.explore_rounded),
   NavItem('search', 'Search', Icons.search_rounded, Icons.search_rounded),
   NavItem('movies', 'Movies', Icons.movie_creation_outlined, Icons.movie_creation_rounded),
