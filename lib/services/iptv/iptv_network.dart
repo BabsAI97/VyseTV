@@ -397,6 +397,7 @@ class IptvAliveChecker {
   static const int _maxBytes = 64 * 1024;
   static const Duration _timeout = Duration(seconds: 8);
   static const int _concurrency = 24;
+  static final http.Client _client = http.Client();
 
   static Future<void> launchCheck({
     required List<MapEntry<String, String>> streams,
@@ -496,6 +497,7 @@ class IptvAliveChecker {
     } catch (_) {
       return false;
     }
+  }
 
   static bool _isDeadContentType(String ct) =>
       ct.contains('text/html') ||

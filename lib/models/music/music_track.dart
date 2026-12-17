@@ -1,19 +1,19 @@
-class MusicTrack {
-  static String? _bestUrl(Map<String, dynamic> json, List<String> keys) {
-    for (final k in keys) {
-      final v = json[k]?.toString();
-      if (v != null && v.isNotEmpty) {
-        return v.startsWith('http://') ? v.replaceFirst('http://', 'https://') : v;
-      }
+String? _bestUrl(Map<String, dynamic> json, List<String> keys) {
+  for (final k in keys) {
+    final v = json[k]?.toString();
+    if (v != null && v.isNotEmpty) {
+      return v.startsWith('http://') ? v.replaceFirst('http://', 'https://') : v;
     }
-    return null;
   }
+  return null;
+}
 
-  static const _coverKeys = ['cover_xl', 'cover_big', 'cover_medium', 'cover_small', 'cover', 'coverUrl'];
-  static const _pictureKeys = ['picture_xl', 'picture_big', 'picture_medium', 'picture_small', 'picture', 'coverUrl'];
+const _coverKeys = ['cover_xl', 'cover_big', 'cover_medium', 'cover_small', 'cover', 'coverUrl'];
+const _pictureKeys = ['picture_xl', 'picture_big', 'picture_medium', 'picture_small', 'picture', 'coverUrl'];
 
-  static int? _toInt(dynamic v) => v == null ? null : int.tryParse(v.toString());
+int? _toInt(dynamic v) => v == null ? null : int.tryParse(v.toString());
 
+class MusicTrack {
   final String id;
   final String title;
   final String artist;
@@ -43,7 +43,7 @@ class MusicTrack {
   factory MusicTrack.fromJson(Map<String, dynamic> json) {
     final albumData = json['album'] is Map<String, dynamic>
         ? json['album'] as Map<String, dynamic>
-        : {};
+        : <String, dynamic>{};
     final artistData = json['artist'] is Map<String, dynamic>
         ? json['artist'] as Map<String, dynamic>
         : {};
