@@ -280,6 +280,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    _kept.add(_current);
     _live = this;
     DiscordStatus.section.value = _current; // ("Browsing Home" on a computer's Discord status)
     // the minimized player and the floating chat live over every page from here on
@@ -397,6 +398,17 @@ class _AppShellState extends State<AppShell> {
   final _navigators = <String, GlobalKey<NavigatorState>>{};
   GlobalKey<NavigatorState> _nav(String id) => _navigators.putIfAbsent(id, GlobalKey<NavigatorState>.new);
 
+  /// Sections whose navigator is still in the tree. Leaving one used to dispose
+  /// it, so the next Back had no page to pop and jumped to the first rail item.
+  final _kept = <String>[];
+
+  /// Sections you came from, most recent last. Back walks this before the first item.
+  final _sectionHistory = <String>[];
+
+  /// Settings routes still on a section's stack. The navigator stays mounted, so
+  /// the count has to survive a switch away and back.
+  final _settingsDepth = <String, int>{};
+
   /// Apple TV: at the top (the first section, its navbar entry focused, nothing open over it)
   /// the remote's Menu goes to the system and the Apple TV's home screen comes up, as in any
   /// Apple TV app; anywhere else it is the app's Back ([_onSystemBack]). Asked again whenever
@@ -412,15 +424,41 @@ class _AppShellState extends State<AppShell> {
     AppleTv.setMenuToSystem(top);
   }
 
-  void _go(String id) {
+  void _go(String id, {bool remember = true}) {
+    if (remember && id != _current) {
+      _sectionHistory.add(_current);
+      if (_sectionHistory.length > 32) _sectionHistory.removeAt(0);
+    }
+    if (!_kept.contains(id)) _kept.add(id);
     setState(() {
       _current = id;
       _inBar = NavLayout.shows(id);
-      _settingsOpen = 0; // a tab's navigator starts over each time it's shown
+      _settingsOpen = _settingsDepth[id] ?? 0;
     });
     _section.value = id;
     DiscordStatus.section.value = id;
-    DiscordStatus.inSettings.value = false;
+    DiscordStatus.inSettings.value = _settingsOpen > 0;
+  }
+
+  /// The section Back should return to, skipping any that the navbar has since hidden.
+  String? _previousSection() {
+    while (_sectionHistory.isNotEmpty) {
+      final id = _sectionHistory.removeLast();
+      if (id != _current && NavLayout.shows(id)) return id;
+    }
+    return null;
+  }
+
+  void _showSection(String id, bool byKey) {
+    _go(id, remember: false);
+    if (!byKey) return;
+    _focusNav();
+    // A section's navigator takes focus for itself when it first appears (Flutter's
+    // Navigator autofocuses, whoever holds focus). This Back was to the navbar: once the
+    // new section is up and has done that, focus goes back where it was put.
+    WidgetsBinding.instance.addPostFrameCallback((_) => scheduleMicrotask(() {
+          if (mounted && !_navRegion.hasFocus) _focusNav();
+        }));
   }
 
   void _select(String id) {
@@ -457,11 +495,11 @@ class _AppShellState extends State<AppShell> {
 
   /// A Settings page opened or closed in the navigator of section [id].
   void _settingsRoute(String id, bool opened) {
-    if (id != _current) return; // the tab fading out
-    if (opened) {
-      _settingsOpen++;
-    } else {
-      if (_settingsOpen > 0) _settingsOpen--;
+    final depth = (_settingsDepth[id] ?? 0) + (opened ? 1 : -1);
+    _settingsDepth[id] = depth < 0 ? 0 : depth;
+    if (id != _current) return; // a section that is off stage
+    _settingsOpen = _settingsDepth[id]!;
+    if (!opened) {
       // after the pop that reported it has finished
       scheduleMicrotask(_settle);
     }
@@ -484,8 +522,9 @@ class _AppShellState extends State<AppShell> {
   /// Back, whoever sent it: the system (Android's button or gesture) or a key (Escape, a
   /// remote's Back, a controller's B, which DpadRoot turns into this). One press, one thing:
   /// leave the page that is open in this section; else, with a D-pad, step from the page to
-  /// the navbar; else go to the first section; else leave the app (not on a desktop, where
-  /// Escape must never close the window).
+  /// the navbar; else return to the section you came from, still on the page you left; else
+  /// go to the first section; else leave the app (not on a desktop, where Escape must never
+  /// close the window).
   void _onSystemBack() {
     final byKey = BackKeyCoordinator.consumeIfHandled();
     // out of the mini player or the floating chat: back to the navbar, where they are entered
@@ -506,17 +545,11 @@ class _AppShellState extends State<AppShell> {
     // send a desktop user to another section.
     if (byKey && !_dpad) return;
     if (byKey && !_navRegion.hasFocus && _focusNav()) return;
-    if (_current != home) {
-      _go(home);
-      if (byKey) {
-        _focusNav();
-        // A section's navigator takes focus for itself when it first appears (Flutter's
-        // Navigator autofocuses, whoever holds focus). This Back was to the navbar: once the
-        // new section is up and has done that, focus goes back where it was put.
-        WidgetsBinding.instance.addPostFrameCallback((_) => scheduleMicrotask(() {
-              if (mounted && !_navRegion.hasFocus) _focusNav();
-            }));
-      }
+    final backTo = _previousSection();
+    if (backTo != null) {
+      _showSection(backTo, byKey);
+    } else if (_current != home) {
+      _showSection(home, byKey);
     } else if (!isDesktopNative) {
       // An LG or a Samsung TV asks first: there Back is the remote's busiest key, and one press
       // too many closed the app (an LG tester, 2026-11-27: "Add a confirmation prompt when
@@ -563,20 +596,31 @@ class _AppShellState extends State<AppShell> {
     final phone = Layout.isPhone(context);
     final id = _current;
 
-    // keyed by the section, not by its place in the navbar: reordering leaves the page alone
-    final page = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 380),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-      child: _TabNavigator(
-        key: ValueKey(id),
-        id: id,
-        current: _section,
-        navigatorKey: _nav(id),
-        root: _tabRoot(navItem(id)),
-        onSettings: (opened) => _settingsRoute(id, opened),
-      ),
+    // Keyed by the section, not by its place in the navbar: reordering leaves the page alone.
+    // Every section you have opened stays mounted. Offstage keeps its navigator, so a title
+    // you opened is still there when you come back, and Back can pop it.
+    final page = Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final tabId in _kept)
+          Offstage(
+            offstage: tabId != id,
+            child: ExcludeSemantics(
+              excluding: tabId != id,
+              child: TickerMode(
+                enabled: tabId == id,
+                child: _TabNavigator(
+                  key: ValueKey(tabId),
+                  id: tabId,
+                  current: _section,
+                  navigatorKey: _nav(tabId),
+                  root: _tabRoot(navItem(tabId)),
+                  onSettings: (opened) => _settingsRoute(tabId, opened),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
 
     return PopScope(
