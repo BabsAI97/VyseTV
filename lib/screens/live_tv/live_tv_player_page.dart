@@ -84,10 +84,14 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   final _subs = <StreamSubscription<Object?>>[];
   final _position = ValueNotifier(Duration.zero);
   final _duration = ValueNotifier(Duration.zero);
+  /// Playing and buffering tick often on a stalling stream. Only the spinner
+  /// and the play icon listen, so the video surface and the channel list do not.
+  final _playingN = ValueNotifier(false);
+  final _bufferingN = ValueNotifier(true);
+  bool get _playing => _playingN.value;
+  bool get _buffering => _bufferingN.value;
 
   late int _index = widget.index;
-  bool _playing = false;
-  bool _buffering = true;
   bool _chrome = true;
   bool _list = false;
   bool _fullscreen = false;
@@ -184,10 +188,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     }
     _subs
       ..add(_player.streams.playing.listen((v) {
-        setState(() => _playing = v);
+        _playingN.value = v;
         _discord();
       }))
-      ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
+      ..add(_player.streams.buffering.listen((v) => _bufferingN.value = v))
       ..add(_player.streams.position.listen((p) {
         // per-frame updates would rebuild the seek bar 60 times a second
         if ((p - _position.value).abs() >= const Duration(milliseconds: 200)) _position.value = p;
@@ -197,7 +201,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       ..add(_player.streams.duration.listen((d) => _duration.value = d))
       ..add(_player.streams.error.listen((e) {
         // tried again by itself (a growing wait, five times) before the error card comes up
-        if (_guard.failed()) return setState(() => _buffering = true);
+        if (_guard.failed()) {
+          _bufferingN.value = true;
+          return;
+        }
         setState(() => _error = e.message);
       }));
     _guard.start();
@@ -237,6 +244,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     for (final s in _subs) {
       s.cancel();
     }
+    _playingN.dispose();
+    _bufferingN.dispose();
     // the phone follows its own rotation setting again
     if (_turned) unawaited(SystemChrome.setPreferredOrientations(const []));
     if (_fullscreen && isDesktopNative) windowManager.setFullScreen(false);
@@ -317,10 +326,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     final gen = retry ? _tuneGen : ++_tuneGen;
     if (!retry) _guard.channelChanged();
     AudioFocus.claim(this, _player.pause);
+    _bufferingN.value = true;
     setState(() {
       _error = null;
       if (!retry) _verdict = null;
-      _buffering = true;
       _epg = _item.epg?.call();
     });
     _tunedAt = DateTime.now();
@@ -445,12 +454,16 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     final rect = guidePreviewLayout(size, top: top, channelCol: guideChannelColumn(context)).rect;
     return Positioned.fromRect(
       rect: rect,
-      child: Stack(fit: StackFit.expand, children: [
-        picture,
-        if (_buffering && _error == null)
-          const Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))),
-        if (_error != null) const Center(child: Icon(Icons.error_outline_rounded, color: Colors.white, size: 28)),
-      ]),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _bufferingN,
+        builder: (context, buffering, child) => Stack(fit: StackFit.expand, children: [
+          child!,
+          if (buffering && _error == null)
+            const Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))),
+          if (_error != null) const Center(child: Icon(Icons.error_outline_rounded, color: Colors.white, size: 28)),
+        ]),
+        child: picture,
+      ),
     );
   }
 
@@ -555,8 +568,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
               },
               child: Stack(children: [
                 _videoLayer(),
-                if (!_guideOpen && _buffering && _error == null)
-                  Center(child: SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent))),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _bufferingN,
+                  builder: (context, buffering, _) => !_guideOpen && buffering && _error == null
+                      ? Center(child: SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent)))
+                      : const SizedBox.shrink(),
+                ),
                 if (!_guideOpen && _error != null) Center(child: _errorCard()),
                 // Top: back, title, LIVE. Hidden while the guide is open so the
                 // controls do not paint over the corner picture.
@@ -666,11 +683,14 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             IconButton(tooltip: 'Previous channel (↑)', onPressed: () => _zap(-1), icon: const Icon(Icons.skip_previous_rounded)),
                           // with a D-pad, the controls start here when they come up
                           DpadStart(
-                            child: IconButton(
-                              tooltip: _playing ? 'Pause' : 'Play',
-                              iconSize: 34,
-                              onPressed: _toggle,
-                              icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _playingN,
+                              builder: (context, playing, _) => IconButton(
+                                tooltip: playing ? 'Pause' : 'Play',
+                                iconSize: 34,
+                                onPressed: _toggle,
+                                icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                              ),
                             ),
                           ),
                           if (widget.items.length > 1)
