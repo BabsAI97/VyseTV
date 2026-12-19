@@ -104,6 +104,11 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   Future<List<EpgEntry>>? _epg;
   Timer? _hide;
 
+  /// Stays on screen after the other controls hide, so Guide is still a click
+  /// away when the remote's Guide key never arrives. Idle must not pull focus
+  /// off it.
+  final _guideFocus = FocusNode(debugLabel: 'live guide');
+
   LiveItem get _item => widget.items[_index];
 
   // Keeps the channel playing and says why when it can't (stream_guard.dart). The buffer and
@@ -169,9 +174,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   /// else hide the controls and return to the picture; otherwise what Back always did.
   void _backKey() {
     if (_list && DpadPicture.dpad) return setState(() => _list = false);
-    if (_chrome && _picture.backToPicture()) {
-      _hide?.cancel();
-      setState(() => _chrome = false);
+    // Guide stays up after the chrome hides, so Back on it returns to the picture
+    // instead of leaving the player.
+    if (_picture.backToPicture()) {
+      if (_chrome) {
+        _hide?.cancel();
+        setState(() => _chrome = false);
+      }
       return;
     }
     _back();
@@ -252,6 +261,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     AudioFocus.release(this);
     DiscordStatus.channel.hide(this);
     _picture.dispose();
+    _guideFocus.dispose();
     _listRegion.dispose();
     _player.dispose();
     _position.dispose();
@@ -492,7 +502,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     _hide = Timer(const Duration(seconds: 4), () {
       if (mounted && _playing && !_list) {
         setState(() => _chrome = false);
-        _picture.toPicture(); // a control that is no longer shown must not keep focus
+        // Guide stays shown and focusable. Anything else that hid must not keep focus.
+        if (!_guideFocus.hasFocus) _picture.toPicture();
       }
     });
   }
@@ -576,20 +587,28 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                 ),
                 if (!_guideOpen && _error != null) Center(child: _errorCard()),
                 // Top: back, title, LIVE. Hidden while the guide is open so the
-                // controls do not paint over the corner picture.
-                if (!_guideOpen) _fade(
+                // controls do not paint over the corner picture. Guide itself stays
+                // after the 4s hide: the LG Guide key may never arrive.
+                if (!_guideOpen)
                   Align(
                     alignment: Alignment.topCenter,
-                    child: Container(
-                      padding: EdgeInsets.fromLTRB(phone ? 12 : 24, top + 12, phone ? 12 : 24, 40),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xCC000000), Color(0x00000000)],
-                        ),
-                      ),
-                      child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(phone ? 12 : 24, top + 12, phone ? 12 : 24, 0),
+                      child: DpadRail(
+                        onEdge: _picture.toWindowBar,
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(
+                            child: _fade(
+                              Container(
+                                padding: const EdgeInsets.only(bottom: 40),
+                                decoration: const BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [Color(0xCC000000), Color(0x00000000)],
+                                  ),
+                                ),
+                                child: Row(children: [
                         GlassIconButton(icon: Icons.arrow_back_rounded, label: 'Back (Esc)', size: 40, onTap: _back),
                         const SizedBox(width: 14),
                         if (_item.logo != null && _item.logo!.isNotEmpty) ...[
@@ -649,18 +668,29 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             size: 40,
                             onTap: () => setState(() => _list = !_list),
                           ),
-                          const SizedBox(width: 10),
-                          GlassIconButton(
-                            icon: Icons.grid_view_rounded,
-                            label: 'Guide',
-                            size: 40,
-                            onTap: _openGuide,
-                          ),
                         ],
-                      ])),
+                                ]),
+                              ),
+                            ),
+                          ),
+                          if (widget.items.length > 1) ...[
+                            const SizedBox(width: 10),
+                            Focus(
+                              focusNode: _guideFocus,
+                              skipTraversal: true,
+                              canRequestFocus: false,
+                              child: GlassIconButton(
+                                icon: Icons.grid_view_rounded,
+                                label: 'Guide',
+                                size: 40,
+                                onTap: _openGuide,
+                              ),
+                            ),
+                          ],
+                        ]),
+                      ),
                     ),
                   ),
-                ),
                 // Bottom: EPG / seek, transport, volume, fullscreen.
                 if (!_guideOpen) _fade(
                   Align(
