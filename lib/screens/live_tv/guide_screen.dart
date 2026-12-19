@@ -578,8 +578,12 @@ class _TvGuidePageState extends State<TvGuidePage> {
 
   Widget _block(EpgEntry e, bool focused) {
     final left = e.start.difference(_origin).inSeconds / (_slotMin * 60) * _slotW;
-    final span = e.stop.difference(e.start).inSeconds / (_slotMin * 60) * _slotW - 4;
-    final width = span < 8 ? 8.0 : span;
+    final raw = e.stop.difference(e.start).inSeconds / (_slotMin * 60) * _slotW;
+    // 4px gutter. Under ~129s the old code forced width 8, then padded 8px each
+    // side, so the title got a negative width. Keep a floor the label can sit in
+    // and ellipsize instead of squeezing the box to nothing.
+    final width = math.max(24.0, raw - 4);
+    final pad = width < 40 ? 4.0 : 8.0;
     final now = DateTime.now();
     final onNow = !e.start.isAfter(now) && e.stop.isAfter(now);
     final title = _title(e);
@@ -595,12 +599,13 @@ class _TvGuidePageState extends State<TvGuidePage> {
           border: Border.all(color: focused ? VyseColors.accent : VyseColors.stroke, width: focused ? 2 : 1),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: EdgeInsets.symmetric(horizontal: pad),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
               title.isEmpty ? guideTime(e.start) : title,
               maxLines: 1,
+              softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseColors.text),
             ),
