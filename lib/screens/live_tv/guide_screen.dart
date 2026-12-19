@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -115,7 +116,12 @@ class _TvGuidePageState extends State<TvGuidePage> {
 
   final _scroll = ScrollController();
   late final List<_GuideRow> _rows = List.generate(widget.items.length, (_) => _GuideRow());
-  late int _channel = widget.items.isEmpty ? 0 : widget.index.clamp(0, widget.items.length - 1).toInt();
+  /// Highlighted row. Key-repeat writes this and does not setState the page,
+  /// so rows that are not the old or new highlight skip the programme walk.
+  late final ValueNotifier<int> _channelN;
+  final _focusN = ValueNotifier<int>(0);
+  late final Listenable _highlight;
+  int get _channel => _channelN.value;
   late DateTime _focusAt = DateTime.now();
   late DateTime _origin = _snap(_focusAt.subtract(const Duration(minutes: _slotMin)));
   final _pending = <int>[];
@@ -130,6 +136,9 @@ class _TvGuidePageState extends State<TvGuidePage> {
   @override
   void initState() {
     super.initState();
+    final last = widget.items.isEmpty ? 0 : widget.items.length - 1;
+    _channelN = ValueNotifier(widget.items.isEmpty ? 0 : widget.index.clamp(0, last).toInt());
+    _highlight = Listenable.merge([_channelN, _focusN]);
     liveGuide.addWatcher();
     liveGuide.clock.addListener(_tick);
     if (widget.items.isNotEmpty) _askAround(_channel);
@@ -143,6 +152,8 @@ class _TvGuidePageState extends State<TvGuidePage> {
     liveGuide.clock.removeListener(_tick);
     liveGuide.removeWatcher();
     _scroll.dispose();
+    _channelN.dispose();
+    _focusN.dispose();
     super.dispose();
   }
 
@@ -272,7 +283,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
     return _covering(list, _focusAt);
   }
 
-  /// Keeps [e] inside the window. Called from setState, so it only moves fields.
+  /// Keeps [e] inside the window. Only moves fields; the caller rebuilds.
   void _place(EpgEntry e) {
     final slots = _slotsFor(context);
     final end = _origin.add(Duration(minutes: _slotMin * slots));
@@ -287,7 +298,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
     if (widget.items.isEmpty) return;
     final next = (_channel + dir).clamp(0, widget.items.length - 1).toInt();
     if (next == _channel) return;
-    setState(() => _channel = next);
+    _channelN.value = next;
     _askAround(next);
     _reveal();
     _schedulePreview();
@@ -306,10 +317,15 @@ class _TvGuidePageState extends State<TvGuidePage> {
       _pan(dir);
       return;
     }
-    setState(() {
-      _focusAt = list[n].start.add(const Duration(seconds: 1));
-      _place(list[n]);
-    });
+    final prevOrigin = _origin;
+    _focusAt = list[n].start.add(const Duration(seconds: 1));
+    _place(list[n]);
+    // Window moved: every row's blocks shift. Same window: only this row's ring.
+    if (_origin != prevOrigin) {
+      setState(() {});
+    } else {
+      _focusN.value++;
+    }
   }
 
   void _pan(int dir) {
@@ -376,14 +392,13 @@ class _TvGuidePageState extends State<TvGuidePage> {
     final col = _col(context);
     final layout = _layoutOf(context);
     final slots = _slotsFor(context);
-    final focused = _focused();
     final bottom = 12.0 + MediaQuery.paddingOf(context).bottom;
     final grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _header(now),
       const SizedBox(height: 10),
       _ruler(col, slots),
       const SizedBox(height: 4),
-      Expanded(child: _body(col, slots, now, focused)),
+      Expanded(child: _body(col, slots, now)),
     ]);
     return Scaffold(
       // Transparent where the picture is. The player route underneath punches
@@ -396,27 +411,36 @@ class _TvGuidePageState extends State<TvGuidePage> {
           Positioned.fill(child: CustomPaint(painter: _GuideBackdrop(hole: layout.rect), child: const SizedBox.expand())),
           Padding(
             padding: EdgeInsets.fromLTRB(16, layout.rect.top, 16, bottom),
-            child: layout.beside
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Expanded(child: grid),
-                        const SizedBox(width: 12),
-                        _previewGutter(layout),
-                      ]),
-                    ),
-                    const SizedBox(height: 8),
-                    _detail(focused, now),
-                  ])
-                : ClipPath(
-                    clipBehavior: Clip.hardEdge,
-                    clipper: _ExcludeHole(_holeInPadding(layout.rect)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: grid),
-                      const SizedBox(height: 8),
-                      _detail(focused, now),
-                    ]),
-                  ),
+            child: ListenableBuilder(
+              listenable: _highlight,
+              builder: (context, child) {
+                final focused = _focused();
+                final at = DateTime.now();
+                final detail = _detail(focused, at);
+                return layout.beside
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Expanded(child: child!),
+                            const SizedBox(width: 12),
+                            _previewGutter(layout),
+                          ]),
+                        ),
+                        const SizedBox(height: 8),
+                        detail,
+                      ])
+                    : ClipPath(
+                        clipBehavior: Clip.hardEdge,
+                        clipper: _ExcludeHole(_holeInPadding(layout.rect)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Expanded(child: child!),
+                          const SizedBox(height: 8),
+                          detail,
+                        ]),
+                      );
+              },
+              child: grid,
+            ),
           ),
         ]),
       ),
@@ -488,7 +512,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
     );
   }
 
-  Widget _body(double col, int slots, DateTime now, EpgEntry? focused) {
+  Widget _body(double col, int slots, DateTime now) {
     if (widget.items.isEmpty) {
       return Center(child: Text('No channels', style: TextStyle(fontSize: 15, color: VyseColors.textDim)));
     }
@@ -499,7 +523,13 @@ class _TvGuidePageState extends State<TvGuidePage> {
         controller: _scroll,
         itemExtent: _rowH,
         itemCount: widget.items.length,
-        itemBuilder: (_, i) => _row(i, col, slots, end, focused),
+        itemBuilder: (_, i) => _GuideChannelRow(
+          key: ValueKey<int>(i),
+          index: i,
+          channel: _channelN,
+          focusGen: _focusN,
+          builder: (on) => _row(i, col, slots, end, on),
+        ),
       ),
       if (nowX != null)
         Positioned(
@@ -511,11 +541,11 @@ class _TvGuidePageState extends State<TvGuidePage> {
     ]);
   }
 
-  Widget _row(int i, double col, int slots, DateTime end, EpgEntry? focused) {
+  Widget _row(int i, double col, int slots, DateTime end, bool on) {
     final item = widget.items[i];
     final row = _rows[i];
-    final on = i == _channel;
     final list = row.programmes;
+    final focused = on ? _focused() : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: on ? VyseColors.accent.withValues(alpha: .08) : null,
@@ -670,6 +700,79 @@ class _TvGuidePageState extends State<TvGuidePage> {
   String _blurb(EpgEntry e) {
     final t = e.description.trim();
     return t.isEmpty || looksLikeId(t) ? '' : t;
+  }
+}
+
+/// One channel row. Listens for the highlight and rebuilds only when this row
+/// gains it, loses it, or the focused programme on it moves. A held arrow then
+/// does not walk the other rows' programmes.
+class _GuideChannelRow extends StatefulWidget {
+  const _GuideChannelRow({
+    super.key,
+    required this.index,
+    required this.channel,
+    required this.focusGen,
+    required this.builder,
+  });
+
+  final int index;
+  final ValueListenable<int> channel;
+  final ValueListenable<int> focusGen;
+  final Widget Function(bool highlighted) builder;
+
+  @override
+  State<_GuideChannelRow> createState() => _GuideChannelRowState();
+}
+
+class _GuideChannelRowState extends State<_GuideChannelRow> {
+  late int _ch;
+  late int _focus;
+
+  @override
+  void initState() {
+    super.initState();
+    _ch = widget.channel.value;
+    _focus = widget.focusGen.value;
+    widget.channel.addListener(_onSignal);
+    widget.focusGen.addListener(_onSignal);
+  }
+
+  @override
+  void didUpdateWidget(covariant _GuideChannelRow old) {
+    super.didUpdateWidget(old);
+    if (old.channel != widget.channel) {
+      old.channel.removeListener(_onSignal);
+      widget.channel.addListener(_onSignal);
+    }
+    if (old.focusGen != widget.focusGen) {
+      old.focusGen.removeListener(_onSignal);
+      widget.focusGen.addListener(_onSignal);
+    }
+  }
+
+  void _onSignal() {
+    final ch = widget.channel.value;
+    final focus = widget.focusGen.value;
+    final wasOn = _ch == widget.index;
+    final nowOn = ch == widget.index;
+    final focusMoved = focus != _focus;
+    _ch = ch;
+    _focus = focus;
+    if ((wasOn || nowOn) && (wasOn != nowOn || focusMoved) && mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.channel.removeListener(_onSignal);
+    widget.focusGen.removeListener(_onSignal);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _ch = widget.channel.value;
+    _focus = widget.focusGen.value;
+    return widget.builder(_ch == widget.index);
   }
 }
 
