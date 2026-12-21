@@ -389,7 +389,7 @@ class _TvGuidePageState extends State<TvGuidePage> {
     final grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ValueListenableBuilder<DateTime>(
         valueListenable: liveGuide.clock,
-        builder: (_, now) => _header(now),
+        builder: (_, now, _) => _header(now),
       ),
       const SizedBox(height: 10),
       _ruler(col, slots),
