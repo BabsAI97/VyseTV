@@ -47,7 +47,28 @@
 #include <NDL/NDL_media.h>
 #include <dlfcn.h>
 #include <glib.h>
-#include <luna-service2/lunaservice.h>
+
+// SAM's registerApp (webosose.org, "Developing Built-in Native Apps"): declared here, not
+// included, because LG's own Flutter NDK for this TV (tool/webos/setup.sh) does not carry
+// luna-service2's headers or a pkg-config file for it, though every webOS has the library
+// itself (it is the TV's own inter-process bus, used by configd, SAM and everything else on
+// the system). This repeats the handful of calls used below, typed exactly as the public
+// header does (webosose/luna-service2, include/public/luna-service2/lunaservice.h) -- only
+// LSError's layout matters (it is used by value, not just by pointer); LSHandle and LSMessage
+// stay opaque, exactly as that header itself leaves them, and are loaded with dlopen/dlsym.
+struct LSError {
+  int error_code;
+  char* message;
+  const char* file;
+  int line;
+  const char* func;
+  void* padding;
+  unsigned long magic;
+};
+struct LSHandle;
+struct LSMessage;
+typedef unsigned long LSMessageToken;
+typedef bool (*LSFilterFunc)(LSHandle* sh, LSMessage* reply, void* ctx);
 
 #include <atomic>
 #include <cstdint>
@@ -182,6 +203,48 @@ LSHandle* g_ls_handle = nullptr;
 
 bool OnSamMessage(LSHandle* sh, LSMessage* reply, void* ctx);
 void RegisterWithSam();
+
+// The five LS2 calls RegisterWithSam needs, resolved with dlsym the first time any of them is
+// asked for (see the comment by LSError, above): every webOS has one of these two sonames.
+struct Ls2Api {
+  bool (*error_init)(LSError*) = nullptr;
+  void (*error_free)(LSError*) = nullptr;
+  bool (*register_app)(const char*, const char*, LSHandle**, LSError*) = nullptr;
+  bool (*gmain_attach)(LSHandle*, GMainContext*, LSError*) = nullptr;
+  bool (*call)(LSHandle*, const char*, const char*, LSFilterFunc, void*, LSMessageToken*, LSError*) = nullptr;
+  const char* (*message_payload)(LSMessage*) = nullptr;
+};
+
+const Ls2Api* GetLs2Api() {
+  static const Ls2Api* api = [] {
+    static Ls2Api table;
+    void* lib = nullptr;
+    for (const char* name : {"libluna-service2.so.3", "libluna-service2.so"}) {
+      lib = dlopen(name, RTLD_NOW | RTLD_GLOBAL);
+      if (lib != nullptr) break;
+    }
+    if (lib == nullptr) {
+      std::fprintf(stderr, "[vyse_webos] SAM registerApp: no libluna-service2 on this TV\n");
+      return static_cast<const Ls2Api*>(nullptr);
+    }
+    table.error_init = reinterpret_cast<decltype(table.error_init)>(dlsym(lib, "LSErrorInit"));
+    table.error_free = reinterpret_cast<decltype(table.error_free)>(dlsym(lib, "LSErrorFree"));
+    table.register_app =
+        reinterpret_cast<decltype(table.register_app)>(dlsym(lib, "LSRegisterApplicationService"));
+    table.gmain_attach =
+        reinterpret_cast<decltype(table.gmain_attach)>(dlsym(lib, "LSGmainContextAttach"));
+    table.call = reinterpret_cast<decltype(table.call)>(dlsym(lib, "LSCall"));
+    table.message_payload =
+        reinterpret_cast<decltype(table.message_payload)>(dlsym(lib, "LSMessageGetPayload"));
+    if (table.error_init == nullptr || table.error_free == nullptr || table.register_app == nullptr ||
+        table.gmain_attach == nullptr || table.call == nullptr || table.message_payload == nullptr) {
+      std::fprintf(stderr, "[vyse_webos] SAM registerApp: libluna-service2 is missing a symbol\n");
+      return static_cast<const Ls2Api*>(nullptr);
+    }
+    return static_cast<const Ls2Api*>(&table);
+  }();
+  return api;
+}
 
 void Enqueue(int slot, const char* json) {
   if (json == nullptr) return;
@@ -754,7 +817,8 @@ gboolean DrainOnMainLoop(gpointer) {
 // comment by g_ls_handle); nothing else here currently sets that key, so a plain text search
 // for it is enough -- no JSON library is linked in for the one field this reads.
 bool OnSamMessage(LSHandle*, LSMessage* reply, void*) {
-  const char* payload = LSMessageGetPayload(reply);
+  const Ls2Api* api = GetLs2Api();
+  const char* payload = api == nullptr ? nullptr : api->message_payload(reply);
   if (payload != nullptr && std::strstr(payload, "vyseGuide") != nullptr &&
       g_plugin != nullptr) {
     g_plugin->OpenGuideRequested();
@@ -763,23 +827,24 @@ bool OnSamMessage(LSHandle*, LSMessage* reply, void*) {
 }
 
 void RegisterWithSam() {
+  const Ls2Api* api = GetLs2Api();
+  if (api == nullptr) return;
   LSError error;
-  LSErrorInit(&error);
-  if (!LSRegisterApplicationService("com.vyse.vysetv", "com.vyse.vysetv", &g_ls_handle,
-                                     &error)) {
+  api->error_init(&error);
+  if (!api->register_app("com.vyse.vysetv", "com.vyse.vysetv", &g_ls_handle, &error)) {
     std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not register: %s\n",
                  error.message);
-    LSErrorFree(&error);
+    api->error_free(&error);
     return;
   }
-  if (g_main_context != nullptr && !LSGmainContextAttach(g_ls_handle, g_main_context, &error)) {
+  if (g_main_context != nullptr && !api->gmain_attach(g_ls_handle, g_main_context, &error)) {
     std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not attach: %s\n", error.message);
-    LSErrorFree(&error);
+    api->error_free(&error);
   }
-  if (!LSCall(g_ls_handle, "luna://com.webos.service.applicationmanager/registerApp", "{}",
-              OnSamMessage, nullptr, nullptr, &error)) {
+  if (!api->call(g_ls_handle, "luna://com.webos.service.applicationmanager/registerApp", "{}",
+                 OnSamMessage, nullptr, nullptr, &error)) {
     std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not call: %s\n", error.message);
-    LSErrorFree(&error);
+    api->error_free(&error);
   }
 }
 
