@@ -47,6 +47,7 @@
 #include <NDL/NDL_media.h>
 #include <dlfcn.h>
 #include <glib.h>
+#include <luna-service2/lunaservice.h>
 
 #include <atomic>
 #include <cstdint>
@@ -169,6 +170,18 @@ bool g_drain_scheduled = false;
 GMainContext* g_main_context = nullptr;
 
 gboolean DrainOnMainLoop(gpointer);
+
+// The physical remote's Guide key: webOS keeps it a system key (com.webos.keyaction.json's
+// "tvGuide"), so it never arrives as a Flutter key event. Instead the TV is told (once,
+// installed outside the app: tool/webos/keyaction-overlay.json) to launch this app for it,
+// with {"vyseGuide": true} in the launch params. SAM, once told who we are
+// (registerApp, webosose.org's native-app protocol), delivers that both for a cold
+// start and for a relaunch while the app is already running, as the same "parameters" text
+// on the one subscription below -- so one handler covers both.
+LSHandle* g_ls_handle = nullptr;
+
+bool OnSamMessage(LSHandle* sh, LSMessage* reply, void* ctx);
+void RegisterWithSam();
 
 void Enqueue(int slot, const char* json) {
   if (json == nullptr) return;
@@ -401,6 +414,13 @@ class VyseWebosPlugin : public flutter::Plugin {
       HandleWindow(call, std::move(reply));
     });
 
+    relaunch_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
+        registrar->messenger(), "vyse/webos_relaunch", codec);
+    relaunch_->SetMethodCallHandler([this](const Call& call, Reply reply) {
+      HandleRelaunch(call, std::move(reply));
+    });
+    RegisterWithSam();
+
     if (view_ != nullptr) {
       // Asked for as early as there is a window, and again from Dart once the app is up
       // (vyse/webos_window): which of the two the compositor honours is not written down.
@@ -443,6 +463,25 @@ class VyseWebosPlugin : public flutter::Plugin {
     for (int i = 0; i < kSlots; ++i) {
       if (slots_[i].sink) Send(i, "app", "state", state);
     }
+  }
+
+  // The Guide key was pressed (see RegisterWithSam): told to Dart so it can open the guide
+  // screen no matter which screen is up. SAM's call can arrive before Dart has set its
+  // handler (a cold start: the app was not running), so this is also kept as a flag Dart
+  // reads once it is listening (HandleRelaunch, "pendingGuide").
+  void OpenGuideRequested() {
+    pending_guide_ = true;
+    if (relaunch_ != nullptr) relaunch_->InvokeMethod("openGuide", nullptr);
+  }
+
+  void HandleRelaunch(const Call& call, Reply reply) {
+    if (call.method_name() == "pendingGuide") {
+      const bool was = pending_guide_;
+      pending_guide_ = false;
+      reply->Success(EncodableValue(was));
+      return;
+    }
+    reply->NotImplemented();
   }
 
  private:
@@ -693,6 +732,8 @@ class VyseWebosPlugin : public flutter::Plugin {
   int holder_ = -1;
   bool one_player_started_ = false;
   std::unique_ptr<flutter::MethodChannel<EncodableValue>> window_;
+  std::unique_ptr<flutter::MethodChannel<EncodableValue>> relaunch_;
+  bool pending_guide_ = false;
 };
 
 gboolean DrainOnMainLoop(gpointer) {
@@ -704,6 +745,42 @@ gboolean DrainOnMainLoop(gpointer) {
     g_queue.clear();
   }
   return G_SOURCE_REMOVE;
+}
+
+// SAM's reply to registerApp, once on "registered" (a cold start's own launch params, if
+// any) and again on every "relaunch" after (webosose.org, "Developing Built-in Native
+// Apps"): {"returnValue":true,"event":"registered"|"relaunch","parameters":"<json text>"}.
+// webOS keyaction-launches this app with {"vyseGuide":true} in those parameters (see the
+// comment by g_ls_handle); nothing else here currently sets that key, so a plain text search
+// for it is enough -- no JSON library is linked in for the one field this reads.
+bool OnSamMessage(LSHandle*, LSMessage* reply, void*) {
+  const char* payload = LSMessageGetPayload(reply);
+  if (payload != nullptr && std::strstr(payload, "vyseGuide") != nullptr &&
+      g_plugin != nullptr) {
+    g_plugin->OpenGuideRequested();
+  }
+  return true;
+}
+
+void RegisterWithSam() {
+  LSError error;
+  LSErrorInit(&error);
+  if (!LSRegisterApplicationService("com.vyse.vysetv", "com.vyse.vysetv", &g_ls_handle,
+                                     &error)) {
+    std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not register: %s\n",
+                 error.message);
+    LSErrorFree(&error);
+    return;
+  }
+  if (g_main_context != nullptr && !LSGmainContextAttach(g_ls_handle, g_main_context, &error)) {
+    std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not attach: %s\n", error.message);
+    LSErrorFree(&error);
+  }
+  if (!LSCall(g_ls_handle, "luna://com.webos.service.applicationmanager/registerApp", "{}",
+              OnSamMessage, nullptr, nullptr, &error)) {
+    std::fprintf(stderr, "[vyse_webos] SAM registerApp: could not call: %s\n", error.message);
+    LSErrorFree(&error);
+  }
 }
 
 }  // namespace

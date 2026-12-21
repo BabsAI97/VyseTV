@@ -7,6 +7,9 @@ project(${PROJECT_NAME} LANGUAGES C CXX)
 find_package(PkgConfig)
 pkg_check_modules(GLIB REQUIRED glib-2.0)
 pkg_check_modules(NDLMEDIA REQUIRED ndlmedia)
+# SAM's registerApp (webosose.org, "Developing Built-in Native Apps"): how the Guide key
+# reaches the app (lib/screens/shell/shell.dart, HandleRelaunch above).
+pkg_check_modules(LS2 REQUIRED luna-service2)
 
 # (as LG's own plugins: a TV's 32-bit system passes floats in integer registers)
 if( ${CMAKE_SYSTEM_PROCESSOR} STREQUAL "arm" AND
@@ -33,12 +36,14 @@ target_include_directories(${PLUGIN_NAME} PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${GLIB_INCLUDE_DIRS}
   ${NDLMEDIA_INCLUDE_DIRS}
+  ${LS2_INCLUDE_DIRS}
 )
 
 target_link_libraries(${PLUGIN_NAME} PRIVATE
   flutter
   ${GLIB_LIBRARIES}
   ${NDLMEDIA_LIBRARIES}
+  ${LS2_LIBRARIES}
   atomic
   dl
 )

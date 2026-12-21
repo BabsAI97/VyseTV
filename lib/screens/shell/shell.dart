@@ -35,6 +35,10 @@ import '../../dpad/key_event_utils.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
+import '../../core/platform/webos_relaunch.dart';
+import '../../data/live_tv/live_favorites.dart';
+import '../../data/live_tv/live_tv.dart' show LiveItem;
+import '../live_tv/guide_screen.dart' show openTvGuide;
 import '../../widgets/dialogs/update_dialog.dart';
 import '../../widgets/common.dart';
 import '../../widgets/tv.dart';
@@ -299,6 +303,8 @@ class _AppShellState extends State<AppShell> {
     Updater.instance.addListener(_updateChanged);
     unawaited(Updater.instance.initialize());
     if (AppleTv.isTv) FocusManager.instance.addListener(_menuToSystem);
+    // the remote's Guide key, pressed anywhere on the TV (core/platform/webos_relaunch.dart)
+    unawaited(WebosRelaunch.listen(_openGlobalGuide));
     // a tapped notification: the conversation, or the room, in the Party tab (also when the
     // navbar hides Party: it opens anyway, with nothing lit in the bar)
     PartyAlerts.onOpen = (target) {
@@ -471,6 +477,21 @@ class _AppShellState extends State<AppShell> {
     // With a D-pad, choosing a section is also going to it: focus moves onto its page (and
     // the rail closes), as the pointer moves off the rail after a click.
     if (_dpad) _focusPage();
+  }
+
+  /// Guide already open from a global press (see below): a second one (the key held, or
+  /// pressed again before the first's route has popped) is a no-op.
+  bool _guideShowing = false;
+
+  /// The remote's Guide key, pressed anywhere on the TV (WebosRelaunch): your starred
+  /// channels, wherever you are in the app.
+  void _openGlobalGuide() {
+    if (_guideShowing) return;
+    final context = rootNavigatorKey.currentContext;
+    if (context == null) return;
+    final items = [for (final c in LiveFavorites.saved.value) LiveItem.favorite(c)];
+    _guideShowing = true;
+    unawaited(openTvGuide(context, items: items, index: 0, fullscreen: true).whenComplete(() => _guideShowing = false));
   }
 
   /// The navbar changed (Settings → Appearance, or another device through the account): the
