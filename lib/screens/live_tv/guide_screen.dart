@@ -140,7 +140,6 @@ class _TvGuidePageState extends State<TvGuidePage> {
     _channelN = ValueNotifier(widget.items.isEmpty ? 0 : widget.index.clamp(0, last).toInt());
     _highlight = Listenable.merge([_channelN, _focusN]);
     liveGuide.addWatcher();
-    liveGuide.clock.addListener(_tick);
     if (widget.items.isNotEmpty) _askAround(_channel);
     _reveal();
   }
@@ -149,7 +148,6 @@ class _TvGuidePageState extends State<TvGuidePage> {
   void dispose() {
     _gen++;
     _previewTimer?.cancel();
-    liveGuide.clock.removeListener(_tick);
     liveGuide.removeWatcher();
     _scroll.dispose();
     _channelN.dispose();
@@ -185,10 +183,6 @@ class _TvGuidePageState extends State<TvGuidePage> {
         top: (widget.fullscreen ? 0.0 : Layout.windowChrome(context)) + 12,
         channelCol: _col(context),
       );
-
-  void _tick() {
-    if (mounted) setState(() {});
-  }
 
   DateTime _snap(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % _slotMin);
 
@@ -388,17 +382,19 @@ class _TvGuidePageState extends State<TvGuidePage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     final col = _col(context);
     final layout = _layoutOf(context);
     final slots = _slotsFor(context);
     final bottom = 12.0 + MediaQuery.paddingOf(context).bottom;
     final grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _header(now),
+      ValueListenableBuilder<DateTime>(
+        valueListenable: liveGuide.clock,
+        builder: (_, now) => _header(now),
+      ),
       const SizedBox(height: 10),
       _ruler(col, slots),
       const SizedBox(height: 4),
-      Expanded(child: _body(col, slots, now)),
+      Expanded(child: _body(col, slots)),
     ]);
     return Scaffold(
       // Transparent where the picture is. The player route underneath punches
@@ -512,12 +508,11 @@ class _TvGuidePageState extends State<TvGuidePage> {
     );
   }
 
-  Widget _body(double col, int slots, DateTime now) {
+  Widget _body(double col, int slots) {
     if (widget.items.isEmpty) {
       return Center(child: Text('No channels', style: TextStyle(fontSize: 15, color: VyseColors.textDim)));
     }
     final end = _origin.add(Duration(minutes: _slotMin * slots));
-    final nowX = !now.isBefore(_origin) && now.isBefore(end) ? now.difference(_origin).inSeconds / (_slotMin * 60) * _slotW : null;
     return Stack(children: [
       ListView.builder(
         controller: _scroll,
@@ -531,13 +526,20 @@ class _TvGuidePageState extends State<TvGuidePage> {
           builder: (on) => _row(i, col, slots, end, on),
         ),
       ),
-      if (nowX != null)
-        Positioned(
-          left: col + nowX,
-          top: 0,
-          bottom: 0,
-          child: IgnorePointer(child: ColoredBox(color: VyseColors.accent, child: const SizedBox(width: 2))),
-        ),
+      // Only the thin now-line redraws on the clock tick; the row list above does not.
+      ValueListenableBuilder<DateTime>(
+        valueListenable: liveGuide.clock,
+        builder: (_, now, _) {
+          final nowX = !now.isBefore(_origin) && now.isBefore(end) ? now.difference(_origin).inSeconds / (_slotMin * 60) * _slotW : null;
+          if (nowX == null) return const SizedBox.shrink();
+          return Positioned(
+            left: col + nowX,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(child: ColoredBox(color: VyseColors.accent, child: const SizedBox(width: 2))),
+          );
+        },
+      ),
     ]);
   }
 
